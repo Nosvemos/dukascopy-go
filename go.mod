@@ -2,7 +2,7 @@ module github.com/Nosvemos/dukascopy-go
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/apache/arrow/go/v18 v18.0.0-20241007013041-ab95a4d25142
