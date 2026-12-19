@@ -327,9 +327,17 @@ func TestGapRepairReadsPresetParts(t *testing.T) {
 }
 
 func TestRedactURLHidesPassword(t *testing.T) {
-	got := redactURL("redis://user:s3cret@localhost:6379/market")
-	if strings.Contains(got, "s3cret") || !strings.Contains(got, "localhost:6379") {
-		t.Fatalf("redactURL = %q", got)
+	cases := map[string]string{
+		"redis://user:s3cret@localhost:6379/market":   "redis://xxxxx@localhost:6379/market",
+		"nats://s3cret@localhost:4222/market.eurusd":  "nats://xxxxx@localhost:4222/market.eurusd",
+		"redis://:s3cret@localhost:6379/stream:ticks": "redis://xxxxx@localhost:6379/stream:ticks",
+		"nats://localhost:4222/market.eurusd":         "nats://localhost:4222/market.eurusd",
+		"redis://user:s3cret@[::1":                    "<invalid URL>",
+	}
+	for raw, want := range cases {
+		if got := redactURL(raw); got != want || strings.Contains(got, "s3cret") {
+			t.Errorf("redactURL(%q) = %q, want %q", raw, got, want)
+		}
 	}
 }
 

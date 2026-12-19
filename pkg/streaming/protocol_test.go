@@ -571,3 +571,65 @@ func TestNewRedisPublisherURL(t *testing.T) {
 		})
 	}
 }
+
+func TestNewNATSPublisherURL(t *testing.T) {
+	cases := []struct {
+		url     string
+		addr    string
+		subject string
+		user    string
+		pass    string
+		token   string
+	}{
+		{url: "nats://localhost:4222/market.eurusd", addr: "localhost:4222", subject: "market.eurusd"},
+		{url: "NATS://localhost:4222/market.eurusd", addr: "localhost:4222", subject: "market.eurusd"},
+		{url: "broker:4223/market.eurusd", addr: "broker:4223", subject: "market.eurusd"},
+		{url: "broker", addr: "broker:4222", subject: "market.data"},
+		{url: "nats://", addr: "localhost:4222", subject: "market.data"},
+		{url: "nats://[::1]/crypto.btcusd", addr: "[::1]:4222", subject: "crypto.btcusd"},
+		{url: "nats://alice:hunter2@broker:4222/x", addr: "broker:4222", subject: "x", user: "alice", pass: "hunter2"},
+		{url: "nats://hunter2@broker:4222/x", addr: "broker:4222", subject: "x", token: "hunter2"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.url, func(t *testing.T) {
+			p, err := NewNATSPublisher(tc.url)
+			if err != nil {
+				t.Fatalf("NewNATSPublisher returned error: %v", err)
+			}
+			if p.addr != tc.addr || p.subject != tc.subject || p.user != tc.user || p.pass != tc.pass || p.token != tc.token {
+				t.Fatalf("got addr=%s subject=%s user=%q pass=%q token=%q", p.addr, p.subject, p.user, p.pass, p.token)
+			}
+		})
+	}
+
+	errorCases := []struct {
+		url  string
+		want string
+	}{
+		{"http://broker:4222/market", `unsupported nats url scheme "http"`},
+		{"https://alice:hunter2@broker:4222/market", `unsupported nats url scheme "https"`},
+		{"redis://hunter2@broker:6379/market", `unsupported nats url scheme "redis"`},
+		{"tls://hunter2@broker:4222/market", "tls://, which this publisher does not support"},
+		{"nats://hunter2@[::1/market", "invalid nats url"},
+		{"nats://alice:hunter2@[::1/market", "invalid nats url"},
+	}
+	for _, tc := range errorCases {
+		t.Run(tc.url, func(t *testing.T) {
+			_, err := NewNATSPublisher(tc.url)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("expected an error containing %q, got %v", tc.want, err)
+			}
+			if strings.Contains(err.Error(), "hunter2") {
+				t.Fatalf("error leaks a credential: %v", err)
+			}
+		})
+	}
+}
+
+func TestStreamingRedactURLHidesTokens(t *testing.T) {
+	for _, raw := range []string{"nats://hunter2@broker:4222/x", "nats://alice:hunter2@broker:4222/x", "nats://hunter2@[::1/x"} {
+		if got := redactURL(raw); strings.Contains(got, "hunter2") {
+			t.Errorf("redactURL(%q) = %q leaks the credential", raw, got)
+		}
+	}
+}

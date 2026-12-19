@@ -85,6 +85,7 @@ of CLI fixes.
   `localhost:90O9`) as port 0 and failed with a connection error; it now
   reports the invalid port.
 - `live --redis` accepted any URL scheme, such as `http://`, and `redis://` with no host dialed `[localhost:6379]:6379`; it now takes `redis://` or a bare `host:port`, and rejects `rediss://` since TLS is not supported.
+- `live --nats` had the same scheme and doubled-port problems, and its start-up line printed a `nats://TOKEN@host` token in full; it now takes `nats://` or a bare `host:port`, rejects `tls://`, and hides tokens as well as passwords.
 
 [Unreleased]: https://github.com/Nosvemos/dukascopy-go/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/Nosvemos/dukascopy-go/compare/v0.3.0...v0.4.0

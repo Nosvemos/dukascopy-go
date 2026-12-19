@@ -248,14 +248,20 @@ func parseLoadTimestamp(value string) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("unrecognized timestamp format: %q", value)
 }
 
-// redactURL hides the password of a URL (e.g. redis://user:secret@host)
-// before it is printed. Unparseable values are replaced entirely.
+// redactURL hides the credentials of a URL (redis://user:secret@host,
+// nats://token@host) before it is printed. Unparseable values are replaced
+// entirely.
 func redactURL(raw string) string {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return "<invalid URL>"
 	}
-	return parsed.Redacted()
+	if parsed.User != nil {
+		// Hide the user name too: in nats://TOKEN@host it is the credential,
+		// and url.Redacted only hides passwords.
+		parsed.User = url.User("xxxxx")
+	}
+	return parsed.String()
 }
 
 // clampDownloadEnd clamps an end time in the future to now.
