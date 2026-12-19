@@ -46,7 +46,7 @@ func TestDownloadOutputFormatsAcrossChunks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer file.Close()
+			defer func() { _ = file.Close() }()
 			reader := csv.NewReader(file)
 			reader.Comma = tc.delimiter
 			rows, err := reader.ReadAll()
