@@ -67,6 +67,8 @@ docker run --rm -v "$PWD:/data" --user "$(id -u):$(id -g)" dukascopy-go \
 
 The image is a ~40 MB static, shell-less (distroless) image; `/data` is the working directory.
 
+From the next release on, prebuilt multi-arch images (linux/amd64, linux/arm64) are also published to the GitHub Container Registry as `ghcr.io/nosvemos/dukascopy-go:latest` and `ghcr.io/nosvemos/dukascopy-go:<version>`.
+
 Check the installation with `dukascopy-go version`.
 
 ### Install Python SDK (build from source):
