@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestRunRouterErrorAndSuccessCoverage(t *testing.T) {
+func TestRunRouterErrorAndSuccess(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	server := newCLITestServer()
 	defer server.Close()

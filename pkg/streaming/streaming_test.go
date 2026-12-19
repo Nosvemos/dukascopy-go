@@ -49,7 +49,7 @@ func TestRedisMockPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen failed: %v", err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 
 	receivedChan := make(chan string, 10)
 	go func() {
@@ -57,7 +57,7 @@ func TestRedisMockPublish(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 
 		r := bufio.NewReader(conn)
 		for {
@@ -76,7 +76,7 @@ func TestRedisMockPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRedisPublisher failed: %v", err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	if err := pub.Publish(context.Background(), []byte(`{"price":1.08}`)); err != nil {
 		t.Fatalf("Publish failed: %v", err)
@@ -101,7 +101,7 @@ func TestNATSMockPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen failed: %v", err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 
 	receivedChan := make(chan string, 10)
 	go func() {
@@ -109,7 +109,7 @@ func TestNATSMockPublish(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 
 		// Send INFO
 		_, _ = conn.Write([]byte("INFO {\"server_id\":\"test\"}\r\n"))
@@ -131,7 +131,7 @@ func TestNATSMockPublish(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewNATSPublisher failed: %v", err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	if err := pub.Publish(context.Background(), []byte(`{"symbol":"EURUSD"}`)); err != nil {
 		t.Fatalf("Publish failed: %v", err)
@@ -156,7 +156,7 @@ func TestRedisMockPublishStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen failed: %v", err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 
 	receivedChan := make(chan string, 10)
 	go func() {
@@ -164,7 +164,7 @@ func TestRedisMockPublishStream(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 
 		r := bufio.NewReader(conn)
 		for {
@@ -187,7 +187,7 @@ func TestRedisMockPublishStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRedisPublisher failed: %v", err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	if err := pub.Publish(context.Background(), []byte(`{"stream_test":true}`)); err != nil {
 		t.Fatalf("Publish failed: %v", err)
@@ -230,7 +230,7 @@ func TestStreamingErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
-	defer p.Close()
+	defer func() { _ = p.Close() }()
 
 	err = p.Publish(context.Background(), []byte("data"))
 	if err == nil {
@@ -241,7 +241,7 @@ func TestStreamingErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
-	defer np.Close()
+	defer func() { _ = np.Close() }()
 
 	err = np.Publish(context.Background(), []byte("data"))
 	if err == nil {
@@ -253,14 +253,14 @@ func TestStreamingErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen failed: %v", err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 
 	go func() {
 		conn, err := ln.Accept()
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 
 		r := bufio.NewReader(conn)
 		for {
@@ -276,7 +276,7 @@ func TestStreamingErrorBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRedisPublisher failed: %v", err)
 	}
-	defer errPub.Close()
+	defer func() { _ = errPub.Close() }()
 
 	if err := errPub.Publish(context.Background(), []byte("test")); err == nil {
 		t.Errorf("expected error on -ERR response")
@@ -289,7 +289,7 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen failed: %v", err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 
 	go func() {
 		for {
@@ -298,7 +298,7 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 				return
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				_, _ = c.Write([]byte("INFO {\"server_id\":\"test\"}\r\n"))
 				r := bufio.NewReader(c)
 				for {
@@ -322,7 +322,7 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewNATSPublisher failed: %v", err)
 	}
-	defer np.Close()
+	defer func() { _ = np.Close() }()
 
 	// Initial publish
 	_ = np.Publish(context.Background(), []byte("test 1"))
@@ -340,17 +340,17 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 	// Server that immediately closes connection on connect (handshake fail)
 	lnClose, err := net.Listen("tcp", "127.0.0.1:0")
 	if err == nil {
-		defer lnClose.Close()
+		defer func() { _ = lnClose.Close() }()
 		go func() {
 			c, err := lnClose.Accept()
 			if err == nil {
-				c.Close() // immediately close
+				_ = c.Close() // immediately close
 			}
 		}()
 
 		npFail, err := NewNATSPublisher("nats://" + lnClose.Addr().String() + "/test")
 		if err == nil {
-			defer npFail.Close()
+			defer func() { _ = npFail.Close() }()
 			if err := npFail.Publish(context.Background(), []byte("test")); err == nil {
 				t.Errorf("expected handshake error on closed socket")
 			}
@@ -360,11 +360,11 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 	// Redis already connected branch
 	lnR, err := net.Listen("tcp", "127.0.0.1:0")
 	if err == nil {
-		defer lnR.Close()
+		defer func() { _ = lnR.Close() }()
 		go func() {
 			c, err := lnR.Accept()
 			if err == nil {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				r := bufio.NewReader(c)
 				for {
 					line, err := r.ReadString('\n')
@@ -380,7 +380,7 @@ func TestStreamingReconnectionAndAuth(t *testing.T) {
 
 		rp, err := NewRedisPublisher("redis://" + lnR.Addr().String() + "/test")
 		if err == nil {
-			defer rp.Close()
+			defer func() { _ = rp.Close() }()
 			_ = rp.Publish(context.Background(), []byte("data1"))
 			_ = rp.Publish(context.Background(), []byte("data2")) // already connected branch
 		}

@@ -231,12 +231,12 @@ func TestAtomicWritersProduceRequestedFormat(t *testing.T) {
 		switch {
 		case isArrowPath(lower):
 			f, _ := os.Open(path)
-			defer f.Close()
+			defer func() { _ = f.Close() }()
 			r, err := ipc.NewFileReader(f)
 			if err != nil {
 				t.Fatalf("%s is not an Arrow IPC file: %v", path, err)
 			}
-			r.Close()
+			_ = r.Close()
 		case strings.HasSuffix(lower, ".parquet"):
 			if _, err := parquet.OpenFile(bytes.NewReader(data), int64(len(data))); err != nil {
 				t.Fatalf("%s is not parquet: %v", path, err)
@@ -541,7 +541,7 @@ func TestWriteBarsWithFeaturesPadsMissingValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	f, _ := os.Open(path)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	records, err := csv.NewReader(f).ReadAll() // default reader rejects ragged rows
 	if err != nil {
 		t.Fatalf("ragged CSV: %v", err)

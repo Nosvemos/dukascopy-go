@@ -86,14 +86,14 @@ func readAllCSV(t *testing.T, path string) ([]string, [][]string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	var r io.Reader = file
 	if filepath.Ext(path) == ".gz" {
 		zr, err := gzip.NewReader(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer zr.Close()
+		defer func() { _ = zr.Close() }()
 		r = zr
 	}
 	records, err := csv.NewReader(r).ReadAll()
@@ -151,7 +151,7 @@ func TestFeaturesNonFiniteJSONLNull(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	want := missingFeatWant()
 	scanner := bufio.NewScanner(file)
@@ -215,7 +215,7 @@ func readParquetFeatures(t *testing.T, path string) [][]*float64 {
 	}
 
 	reader := parquet.NewReader(pf)
-	defer reader.Close()
+	defer func() { _ = reader.Close() }()
 	var out [][]*float64
 	for {
 		row := make(parquet.Row, 0)
@@ -289,7 +289,7 @@ func TestFeaturesNonFiniteParquetNull(t *testing.T) {
 	if n, err := reader.Read(maps); n != len(bars) || (err != nil && !errors.Is(err, io.EOF)) {
 		t.Fatalf("generic read n=%d err=%v", n, err)
 	}
-	reader.Close()
+	_ = reader.Close()
 	closeFile()
 	for i, bar := range bars {
 		if maps[i]["volume"] != bar.Volume || maps[i]["timestamp"] != DefaultConfig().formatTime(bar.Time) {
@@ -376,7 +376,7 @@ func TestFeaturesNonFiniteArrowNull(t *testing.T) {
 		}
 		reader, err := ipc.NewFileReader(file, ipc.WithAllocator(memory.NewGoAllocator()))
 		if err != nil {
-			file.Close()
+			_ = file.Close()
 			t.Fatal(err)
 		}
 
@@ -415,8 +415,8 @@ func TestFeaturesNonFiniteArrowNull(t *testing.T) {
 				volumes = append(volumes, vol.Value(r))
 			}
 		}
-		reader.Close()
-		file.Close()
+		_ = reader.Close()
+		_ = file.Close()
 
 		assertFeatureValues(t, name, got)
 		for i, bar := range bars {
