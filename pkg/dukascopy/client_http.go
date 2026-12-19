@@ -29,6 +29,9 @@ type HTTPStatusError struct {
 	retryAfter time.Duration
 }
 
+// Error returns a one-line summary of the failed request. HTML error pages
+// are reduced to their text and long bodies are truncated; Body keeps the
+// full response.
 func (e *HTTPStatusError) Error() string {
 	msg := fmt.Sprintf("dukascopy api %s returned %d %s", e.URL, e.StatusCode, http.StatusText(e.StatusCode))
 	if body := summarizeErrorBody(e.Body); body != "" {

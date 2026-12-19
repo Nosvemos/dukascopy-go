@@ -11,9 +11,13 @@ import (
 type BarType string
 
 const (
-	BarTypeTime   BarType = "time"
-	BarTypeTick   BarType = "tick"
+	// BarTypeTime closes a bar at each timeframe boundary.
+	BarTypeTime BarType = "time"
+	// BarTypeTick closes a bar every N ticks.
+	BarTypeTick BarType = "tick"
+	// BarTypeVolume closes a bar once quoted volume reaches N.
 	BarTypeVolume BarType = "volume"
+	// BarTypeDollar closes a bar once price × quoted volume reaches N.
 	BarTypeDollar BarType = "dollar"
 )
 

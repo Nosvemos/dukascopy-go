@@ -36,6 +36,7 @@ type RedisPublisher struct {
 // RedisError is an error reply ("-ERR ...") returned by the Redis server.
 type RedisError string
 
+// Error implements the error interface.
 func (e RedisError) Error() string { return "redis error: " + string(e) }
 
 // NewRedisPublisher parses a Redis URL and returns a ready publisher.
