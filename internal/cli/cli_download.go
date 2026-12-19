@@ -306,7 +306,13 @@ func runDownload(args []string, stdout io.Writer, stderr io.Writer) error {
 		timeframeValue = strings.TrimSpace(*granularity)
 	}
 
-	normalizedTimeframe := dukascopy.NormalizeGranularity(dukascopy.Granularity(timeframeValue))
+	normalizedTimeframe, err := validateTimeframe(timeframeValue)
+	if err != nil {
+		return err
+	}
+	if _, err := validateSide(*side); err != nil {
+		return err
+	}
 	parsedBarType, err := dukascopy.ParseBarType(*barType)
 	if err != nil {
 		return err

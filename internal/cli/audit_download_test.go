@@ -548,6 +548,8 @@ func TestDownloadValidation(t *testing.T) {
 		{"unknown timezone", append(append([]string{}, threeDayArgs...), "--output", output, "--timezone", "Mars/Olympus"), `invalid timezone "Mars/Olympus"`},
 		{"two-character delimiter", append(append([]string{}, threeDayArgs...), "--output", output, "--csv-delimiter", ";;"), "--csv-delimiter must be a single character"},
 		{"unknown preset", append(append([]string{}, threeDayArgs...), "--output", output, "--preset", "excel"), `unknown preset "excel"`},
+		{"unknown timeframe", append(append([]string{}, threeDayArgs...), "--output", output, "--timeframe", "m2"), `unsupported timeframe "m2"`},
+		{"unknown side", append(append([]string{}, threeDayArgs...), "--output", output, "--side", "mid"), `unsupported side "mid"`},
 		{"simple with full", append(append([]string{}, threeDayArgs...), "--output", output, "--simple", "--full"), "--simple and --full cannot be used together"},
 		{"fused with simple", append(append([]string{}, threeDayArgs...), "--output", output, "--fused", "--simple"), "only one of --simple, --full, or --fused can be used"},
 		{"custom columns with full", append(append([]string{}, threeDayArgs...), "--output", output, "--custom-columns", "timestamp,close", "--full"), "--custom-columns cannot be combined with --simple or --full"},

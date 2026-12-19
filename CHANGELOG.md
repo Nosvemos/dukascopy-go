@@ -18,6 +18,10 @@ Release notes for v0.3.0 and earlier are on the
   `--query gold`, or an unquoted value with a space) made every command
   silently ignore all options after it; only `sync` reported it. Every command
   now stops with "unexpected argument".
+- `live` started streaming with an unknown `--timeframe` or `--side` and then
+  failed on every poll; `download` only reported them after contacting the
+  server. Both now check the values first. `live --help` lists `w1` and `mn1`,
+  which it already supported.
 
 ## [0.4.0] - Unreleased
 
