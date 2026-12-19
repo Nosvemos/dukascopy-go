@@ -107,7 +107,7 @@ func runLiveStream(args []string, stdout io.Writer, stderr io.Writer) error {
 	}
 
 	// Determine output writer
-	var out io.Writer = stdout
+	out := stdout
 	outputPath := strings.TrimSpace(*output)
 	if outputPath != "-" && outputPath != "" {
 		f, err := os.OpenFile(outputPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)

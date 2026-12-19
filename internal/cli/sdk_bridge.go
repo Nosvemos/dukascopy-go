@@ -103,7 +103,7 @@ func RunSDKDownload(ctx context.Context, opts SDKDownloadOptions) error {
 		return err
 	}
 
-	profileVal := csvout.ProfileSimple
+	var profileVal csvout.Profile
 	switch strings.ToLower(strings.TrimSpace(opts.Profile)) {
 	case "full":
 		profileVal = csvout.ProfileFull
