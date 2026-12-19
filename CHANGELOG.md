@@ -9,25 +9,6 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
-### Fixed
-
-- `download` and `sync` rejected nothing for `--last 0d` or a negative value
-  such as `--last -5h` and went on with an empty range; such values are now
-  an error.
-- A stray word among the options (for example `instruments gold` instead of
-  `--query gold`, or an unquoted value with a space) made every command
-  silently ignore all options after it; only `sync` reported it. Every command
-  now stops with "unexpected argument".
-- `live` started streaming with an unknown `--timeframe` or `--side` and then
-  failed on every poll; `download` only reported them after contacting the
-  server. Both now check the values first. `live --help` lists `w1` and `mn1`,
-  which it already supported.
-- `watch` accepted any `--webhook` value and only failed when the first alert
-  fired. It now requires an http:// or https:// URL at start-up.
-- `db-load --db questdb` read a mistyped port in `--url` (for example
-  `localhost:90O9`) as port 0 and failed with a connection error; it now
-  reports the invalid port.
-
 ## [0.4.0] - Unreleased
 
 dukascopy-go is now MIT licensed. This release also adds a Docker image on
@@ -87,6 +68,22 @@ of CLI fixes.
   ClickHouse accepts it, the others take `.csv` and `.csv.gz`.
 - The first `download` example in `dukascopy-go --help` had no end time and
   failed when run.
+- `download` and `sync` rejected nothing for `--last 0d` or a negative value
+  such as `--last -5h` and went on with an empty range; such values are now
+  an error.
+- A stray word among the options (for example `instruments gold` instead of
+  `--query gold`, or an unquoted value with a space) made every command
+  silently ignore all options after it; only `sync` reported it. Every command
+  now stops with "unexpected argument".
+- `live` started streaming with an unknown `--timeframe` or `--side` and then
+  failed on every poll; `download` only reported them after contacting the
+  server. Both now check the values first. `live --help` lists `w1` and `mn1`,
+  which it already supported.
+- `watch` accepted any `--webhook` value and only failed when the first alert
+  fired. It now requires an http:// or https:// URL at start-up.
+- `db-load --db questdb` read a mistyped port in `--url` (for example
+  `localhost:90O9`) as port 0 and failed with a connection error; it now
+  reports the invalid port.
 
 [Unreleased]: https://github.com/Nosvemos/dukascopy-go/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/Nosvemos/dukascopy-go/compare/v0.3.0...v0.4.0
