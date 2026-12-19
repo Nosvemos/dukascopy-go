@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/url"
@@ -170,6 +171,16 @@ func validateFillGaps(value string) (string, error) {
 	}
 }
 
+// rejectPositionalArgs fails when arguments are left after the flags. The
+// flag package stops parsing at the first one, so every option after a stray
+// word (an unquoted value with a space, a missing --) would be ignored.
+func rejectPositionalArgs(fs *flag.FlagSet) error {
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q; options after it were not read (quote values that contain spaces)", fs.Arg(0))
+	}
+	return nil
+}
+
 // validateParallelism checks --parallelism.
 func validateParallelism(value int) error {
 	if value < 1 || value > maxParallelism {
@@ -271,13 +282,24 @@ func ParseFlexibleTime(value string) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("must be RFC3339 or YYYY-MM-DD format")
 }
 
+// parseLookback returns the start of a --last window ending at now. The
+// value is a Go duration (12h, 90m) or a count of days, weeks, months or
+// years (30d, 2w, 6mo, 1y), and must be positive.
 func parseLookback(s string, now time.Time) (time.Time, error) {
+	original := s
 	s = strings.ToLower(strings.TrimSpace(s))
 	if s == "" {
 		return time.Time{}, fmt.Errorf("empty duration")
 	}
+	notPositive := fmt.Errorf("must be a positive duration such as 30d, 2w, 6mo, 1y or 12h, got %q", original)
+	if strings.HasPrefix(s, "-") {
+		return time.Time{}, notPositive
+	}
 
 	if d, err := time.ParseDuration(s); err == nil {
+		if d <= 0 {
+			return time.Time{}, notPositive
+		}
 		return now.Add(-d), nil
 	}
 
@@ -297,6 +319,9 @@ func parseLookback(s string, now time.Time) (time.Time, error) {
 	}
 	if unit == "" {
 		return time.Time{}, fmt.Errorf("missing unit in lookback (use d, w, mo, y)")
+	}
+	if val == 0 {
+		return time.Time{}, notPositive
 	}
 
 	switch unit {

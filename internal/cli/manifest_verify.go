@@ -29,6 +29,9 @@ func runManifestVerify(args []string, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 	if *suspiciousGapLimit < 0 {
 		return errors.New("--suspicious-gap-limit must be 0 or greater")
 	}

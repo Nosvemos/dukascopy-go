@@ -25,6 +25,9 @@ func runManifestInspect(args []string, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 
 	path, err := resolveManifestPath(strings.TrimSpace(*manifestPath), strings.TrimSpace(*outputPath))
 	if err != nil {

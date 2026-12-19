@@ -41,8 +41,8 @@ func runSync(args []string, stdout io.Writer, stderr io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if fs.NArg() > 0 {
-		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
 	}
 
 	symbol, outputPath, fromValue, lastValue, toValue := f.symbol, f.outputPath, f.fromValue, f.lastValue, f.toValue

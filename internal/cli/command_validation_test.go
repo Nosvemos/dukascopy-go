@@ -270,9 +270,8 @@ func TestSyncAndLiveStreamValidationErrors(t *testing.T) {
 	// Live Stream error cases
 	streamErrorCases := [][]string{
 		{},
-		{"--symbol", "eurusd", "--sink", "invalid_sink"},
-		{"--symbol", "eurusd", "--sink", "redis", "--redis-url", "://invalid-url"},
-		{"--symbol", "eurusd", "--sink", "nats", "--nats-url", "://invalid-url"},
+		{"--symbol", "eurusd", "--redis", "redis://[::1"},
+		{"--symbol", "eurusd", "--nats", "nats://[::1"},
 	}
 	for _, args := range streamErrorCases {
 		stdout.Reset()

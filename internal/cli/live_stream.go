@@ -71,7 +71,7 @@ func runLiveStream(args []string, stdout io.Writer, stderr io.Writer) error {
 	}
 
 	symbol := fs.String("symbol", "", "instrument symbol such as eurusd or xauusd (required)")
-	timeframe := fs.String("timeframe", "tick", "tick, m1, m3, m5, m15, m30, h1, h4, d1")
+	timeframe := fs.String("timeframe", "tick", "tick, m1, m3, m5, m15, m30, h1, h4, d1, w1, mn1")
 	side := fs.String("side", "bid", "bid or ask (used for bar streaming)")
 	format := fs.String("format", "jsonl", "output format: jsonl, csv, json")
 	port := fs.Int("port", 0, "if > 0, start a local WebSocket server on this port")
@@ -87,6 +87,9 @@ func runLiveStream(args []string, stdout io.Writer, stderr io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 
 	if strings.TrimSpace(*symbol) == "" {
 		return errors.New("--symbol is required")
@@ -97,6 +100,12 @@ func runLiveStream(args []string, stdout io.Writer, stderr io.Writer) error {
 	formatLower := strings.ToLower(strings.TrimSpace(*format))
 	if formatLower != "jsonl" && formatLower != "csv" && formatLower != "json" {
 		return fmt.Errorf("invalid --format %q (supported: jsonl, csv, json)", *format)
+	}
+	if _, err := validateTimeframe(*timeframe); err != nil {
+		return err
+	}
+	if _, err := validateSide(*side); err != nil {
+		return err
 	}
 	if *port < 0 || *port > 65535 {
 		return fmt.Errorf("--port must be between 0 and 65535, got %d", *port)

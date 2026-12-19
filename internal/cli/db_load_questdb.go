@@ -119,7 +119,9 @@ func parseQuestDBURL(rawURL string, ilpPort int) (mode string, host string, port
 		if httpPort == "" {
 			httpPort = "9000"
 		}
-		port, _ = strconv.Atoi(httpPort)
+		if port, err = parseQuestDBPort(httpPort); err != nil {
+			return "", "", 0, "", err
+		}
 		return "http", parsed.Hostname(), port, rawURL, nil
 	}
 
@@ -136,7 +138,12 @@ func parseQuestDBURL(rawURL string, ilpPort int) (mode string, host string, port
 			port = 9009
 		}
 	} else {
-		port, _ = strconv.Atoi(portStr)
+		port = 9009
+		if portStr != "" {
+			if port, err = parseQuestDBPort(portStr); err != nil {
+				return "", "", 0, "", err
+			}
+		}
 		if ilpPort > 0 {
 			port = ilpPort
 		}
@@ -147,6 +154,16 @@ func parseQuestDBURL(rawURL string, ilpPort int) (mode string, host string, port
 	}
 
 	return "tcp", host, port, "", nil
+}
+
+// parseQuestDBPort reads the port of a --url. Without this check a typo such
+// as localhost:90O9 became port 0 and failed later as a connection error.
+func parseQuestDBPort(value string) (int, error) {
+	port, err := strconv.Atoi(value)
+	if err != nil || port < 1 || port > 65535 {
+		return 0, fmt.Errorf("invalid questdb port %q in --url (want 1-65535)", value)
+	}
+	return port, nil
 }
 
 // questDBDialRetries / questDBDialBackoff control how often the initial TCP

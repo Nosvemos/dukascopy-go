@@ -305,6 +305,37 @@ func TestRunLiveStream_BadOutputFile(t *testing.T) {
 	}
 }
 
+func TestRunLiveStreamRejectsBadOptionsBeforeConnecting(t *testing.T) {
+	fake := newFakeDukascopy(t)
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"unknown timeframe", []string{"--timeframe", "m2"}, `unsupported timeframe "m2"`},
+		{"unknown side", []string{"--timeframe", "m1", "--side", "mid"}, `unsupported side "mid"`},
+		{"unknown format", []string{"--format", "xml"}, `invalid --format "xml" (supported: jsonl, csv, json)`},
+		{"port too high", []string{"--port", "70000"}, "--port must be between 0 and 65535, got 70000"},
+		{"negative port", []string{"--port", "-5"}, "--port must be between 0 and 65535, got -5"},
+		{"zero poll interval", []string{"--poll-interval", "0s"}, "--poll-interval must be greater than 0"},
+		{"bad redis url", []string{"--redis", "redis://[::1"}, "invalid redis url"},
+		{"bad nats url", []string{"--nats", "nats://[::1"}, "invalid nats url"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"--base-url", fake.URL(), "--symbol", "eurusd"}, tc.args...)
+			err := runLiveStream(args, io.Discard, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("expected an error containing %q, got %v", tc.want, err)
+			}
+		})
+	}
+	// A bad option must not start a stream that polls the API with it.
+	if requests := fake.total.Load(); requests != 0 {
+		t.Fatalf("option errors must be reported before any request, got %d requests", requests)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // runLiveStream with mock Dukascopy API
 // ---------------------------------------------------------------------------

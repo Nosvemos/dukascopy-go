@@ -732,3 +732,48 @@ func TestRunDBLoad_InvalidTableName(t *testing.T) {
 		t.Errorf("expected 'invalid --table' in error, got: %v", err)
 	}
 }
+
+func TestParseQuestDBURL(t *testing.T) {
+	cases := []struct {
+		url      string
+		ilpPort  int
+		mode     string
+		host     string
+		port     int
+		httpURL  string
+		errorMsg string
+	}{
+		{url: "localhost", mode: "tcp", host: "localhost", port: 9009},
+		{url: "localhost:9010", mode: "tcp", host: "localhost", port: 9010},
+		{url: "tcp://db.internal:9011", mode: "tcp", host: "db.internal", port: 9011},
+		{url: "tcp://db.internal:9011", ilpPort: 7000, mode: "tcp", host: "db.internal", port: 7000},
+		{url: "db.internal", ilpPort: 7000, mode: "tcp", host: "db.internal", port: 7000},
+		{url: "localhost:", mode: "tcp", host: "localhost", port: 9009},
+		{url: ":9010", mode: "tcp", host: "localhost", port: 9010},
+		{url: "[::1]:9010", mode: "tcp", host: "::1", port: 9010},
+		{url: "http://localhost", mode: "http", host: "localhost", port: 9000, httpURL: "http://localhost"},
+		{url: "https://questdb.example.com:9443", mode: "http", host: "questdb.example.com", port: 9443, httpURL: "https://questdb.example.com:9443"},
+		{url: "localhost:90O9", errorMsg: `invalid questdb port "90O9"`},
+		{url: "localhost:70000", errorMsg: `invalid questdb port "70000"`},
+		{url: "localhost:0", errorMsg: `invalid questdb port "0"`},
+		{url: "http://localhost:99999", errorMsg: `invalid questdb port "99999"`},
+		{url: "http://local host:9000", errorMsg: "invalid questdb http url"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.url, func(t *testing.T) {
+			mode, host, port, httpURL, err := parseQuestDBURL(tc.url, tc.ilpPort)
+			if tc.errorMsg != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.errorMsg) {
+					t.Fatalf("expected an error containing %q, got %v", tc.errorMsg, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseQuestDBURL returned error: %v", err)
+			}
+			if mode != tc.mode || host != tc.host || port != tc.port || httpURL != tc.httpURL {
+				t.Fatalf("got (%s, %s, %d, %q), want (%s, %s, %d, %q)", mode, host, port, httpURL, tc.mode, tc.host, tc.port, tc.httpURL)
+			}
+		})
+	}
+}
