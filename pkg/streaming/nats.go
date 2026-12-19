@@ -59,6 +59,9 @@ type natsConn struct {
 // - nats://127.0.0.1:4222/crypto.btcusd
 // - nats://user:pass@localhost:4222/market.eurusd
 // - nats://mytoken@localhost:4222/market.eurusd
+//
+// A URL without a scheme ("localhost:4222/market.eurusd") is read as nats://.
+// Any other scheme is an error, tls:// included: the publisher has no TLS.
 func NewNATSPublisher(rawURL string) (*NATSPublisher, error) {
 	if !strings.Contains(rawURL, "://") {
 		rawURL = "nats://" + rawURL
@@ -67,12 +70,19 @@ func NewNATSPublisher(rawURL string) (*NATSPublisher, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid nats url %q: %w", redactURL(rawURL), urlParseCause(err))
 	}
+	switch u.Scheme {
+	case "nats":
+	case "tls":
+		return nil, errors.New("nats url uses tls://, which this publisher does not support; use nats://")
+	default:
+		// Only the scheme is shown: the rest of the URL may hold a password or token.
+		return nil, fmt.Errorf("unsupported nats url scheme %q; use nats://host:port/subject", u.Scheme)
+	}
 
 	host := u.Host
 	if host == "" {
 		host = "localhost:4222"
-	}
-	if u.Port() == "" && !strings.HasSuffix(host, ":") {
+	} else if u.Port() == "" && !strings.HasSuffix(host, ":") {
 		host = net.JoinHostPort(strings.Trim(host, "[]"), "4222")
 	}
 
@@ -364,7 +374,11 @@ func urlParseCause(err error) error {
 // redactURL hides a password embedded in a URL for error messages.
 func redactURL(raw string) string {
 	if u, err := url.Parse(raw); err == nil {
-		return u.Redacted()
+		if u.User != nil {
+			// A user name alone is a NATS token, which url.Redacted would keep.
+			u.User = url.User("xxxxx")
+		}
+		return u.String()
 	}
 	if at := strings.LastIndex(raw, "@"); at >= 0 {
 		if scheme := strings.Index(raw, "://"); scheme >= 0 && scheme < at {

@@ -320,6 +320,7 @@ func TestRunLiveStreamRejectsBadOptionsBeforeConnecting(t *testing.T) {
 		{"zero poll interval", []string{"--poll-interval", "0s"}, "--poll-interval must be greater than 0"},
 		{"bad redis url", []string{"--redis", "redis://[::1"}, "invalid redis url"},
 		{"redis url with an http scheme", []string{"--redis", "http://:hunter2@cache:6379/ticks"}, `unsupported redis url scheme "http"`},
+		{"nats url with an http scheme", []string{"--nats", "http://s3cret@broker:4222/ticks"}, `unsupported nats url scheme "http"`},
 		{"bad nats url", []string{"--nats", "nats://[::1"}, "invalid nats url"},
 	}
 	for _, tc := range cases {
