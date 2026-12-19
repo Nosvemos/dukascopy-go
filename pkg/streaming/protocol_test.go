@@ -518,3 +518,56 @@ func TestRedactURL(t *testing.T) {
 		t.Errorf("error leaks password or is nil: %v", err)
 	}
 }
+
+func TestNewRedisPublisherURL(t *testing.T) {
+	cases := []struct {
+		url      string
+		addr     string
+		db       int
+		channel  string
+		isStream bool
+		password string
+	}{
+		{url: "redis://localhost:6379/market_eurusd", addr: "localhost:6379", channel: "market_eurusd"},
+		{url: "REDIS://localhost:6379/market_eurusd", addr: "localhost:6379", channel: "market_eurusd"},
+		{url: "localhost:6380/market_eurusd", addr: "localhost:6380", channel: "market_eurusd"},
+		{url: "localhost", addr: "localhost:6379", channel: "market_data"},
+		{url: "redis://", addr: "localhost:6379", channel: "market_data"},
+		{url: "redis://[::1]/2/stream:eurusd", addr: "[::1]:6379", db: 2, channel: "stream:eurusd", isStream: true},
+		{url: "redis://:s3cret@cache:6379/stream:gold", addr: "cache:6379", channel: "stream:gold", isStream: true, password: "s3cret"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.url, func(t *testing.T) {
+			p, err := NewRedisPublisher(tc.url)
+			if err != nil {
+				t.Fatalf("NewRedisPublisher returned error: %v", err)
+			}
+			if p.addr != tc.addr || p.db != tc.db || p.channel != tc.channel || p.isStream != tc.isStream || p.password != tc.password {
+				t.Fatalf("got addr=%s db=%d channel=%s stream=%v password=%q", p.addr, p.db, p.channel, p.isStream, p.password)
+			}
+		})
+	}
+
+	errorCases := []struct {
+		url  string
+		want string
+	}{
+		{"http://localhost:6379/market", `unsupported redis url scheme "http"`},
+		{"https://user:hunter2@cache:6379/market", `unsupported redis url scheme "https"`},
+		{"nats://localhost:4222/market", `unsupported redis url scheme "nats"`},
+		{"rediss://:hunter2@cache:6380/market", "rediss:// (TLS), which this publisher does not support"},
+		{"redis://localhost:6379/99999999999999999999/stream:x", "invalid redis database number"},
+		{"redis://[::1/market", "invalid redis url"},
+	}
+	for _, tc := range errorCases {
+		t.Run(tc.url, func(t *testing.T) {
+			_, err := NewRedisPublisher(tc.url)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("expected an error containing %q, got %v", tc.want, err)
+			}
+			if strings.Contains(err.Error(), "hunter2") {
+				t.Fatalf("error leaks the password: %v", err)
+			}
+		})
+	}
+}
