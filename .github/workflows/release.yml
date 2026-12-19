@@ -77,11 +77,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Use the version's CHANGELOG.md section as the release notes. Without a
+      # section GoReleaser falls back to the commit list.
+      - name: Extract release notes
+        id: notes
+        shell: bash
+        run: |
+          tag="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.version_tag || github.ref_name }}"
+          notes="$RUNNER_TEMP/release-notes.md"
+          .github/scripts/release-notes.sh "${tag#v}" > "$notes"
+          if [[ -s "$notes" ]]; then
+            echo "Using the CHANGELOG.md section for ${tag}:"
+            cat "$notes"
+            echo "args=--release-notes=$notes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::CHANGELOG.md has no section for ${tag}; using the commit list as release notes."
+          fi
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          args: release --clean ${{ steps.notes.outputs.args }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
