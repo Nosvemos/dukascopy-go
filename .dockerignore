@@ -1,0 +1,17 @@
+.git
+.github
+dist
+tmp
+data
+docs
+graphify-out
+.dukascopy_cache
+**/*.csv
+**/*.csv.gz
+**/*.parquet
+**/*.arrow
+**/*.out
+**/__pycache__
+sdk/python/dukascopy_go/libdukascopy.*
+/dukascopy-go
+/dukascopy-go.exe
