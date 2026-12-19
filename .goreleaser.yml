@@ -40,6 +40,36 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# Multi-arch image on the GitHub Container Registry, built from the binaries
+# above (no recompilation). The release workflow logs in to ghcr.io.
+dockers_v2:
+  - id: ghcr
+    ids:
+      - dukascopy-go
+    dockerfile: Dockerfile.goreleaser
+    images:
+      - ghcr.io/nosvemos/dukascopy-go
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    labels:
+      org.opencontainers.image.title: "{{ .ProjectName }}"
+      org.opencontainers.image.description: "CLI for Dukascopy historical and real-time market data"
+      org.opencontainers.image.source: "https://github.com/Nosvemos/dukascopy-go"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .Date }}"
+      org.opencontainers.image.licenses: MIT
+    # GHCR shows the description and license of a multi-arch image from
+    # annotations on the image index.
+    annotations:
+      "index:org.opencontainers.image.description": "CLI for Dukascopy historical and real-time market data"
+      "index:org.opencontainers.image.source": "https://github.com/Nosvemos/dukascopy-go"
+      "index:org.opencontainers.image.licenses": MIT
+
 changelog:
   sort: asc
   use: git
