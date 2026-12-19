@@ -70,4 +70,4 @@ DUKASCOPY_NETWORK_TESTS=1 python -m unittest discover -s tests  # + live downloa
 
 ## License
 
-Proprietary source-available, non-commercial; see the repository's LICENSE.
+MIT; see the repository's [LICENSE](https://github.com/Nosvemos/dukascopy-go/blob/main/LICENSE). Market data downloaded from Dukascopy is subject to Dukascopy's own terms.
