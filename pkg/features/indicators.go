@@ -12,6 +12,8 @@ import (
 // FeatureType defines the category/algorithm of technical feature or indicator.
 type FeatureType string
 
+// Supported features. Output columns get their own names from the spec
+// (for example sma_20, rsi_14 or vol_parkinson_20); see ParseFeatureSpecs.
 const (
 	FeatureLogReturns     FeatureType = "returns_log"
 	FeaturePctReturns     FeatureType = "returns_pct"

@@ -25,16 +25,16 @@ import (
 func printUsage(w io.Writer) {
 	fmt.Fprintf(w, "%sdukascopy-go%s\n\n", colorize(colorBold), colorize(colorReset))
 	fmt.Fprintf(w, "Version: %s\n\n", buildinfo.VersionString())
-	fmt.Fprintf(w, "Global flags: --config <path.json>\n\n")
+	fmt.Fprintf(w, "Global flags: --config <file> (JSON, YAML or TOML; or set DUKASCOPY_CONFIG)\n\n")
 	fmt.Fprintf(w, "%sCommands%s\n", colorize(colorCyan), colorize(colorReset))
 	fmt.Fprint(w, `  download         Download historical data as CSV, Parquet, Arrow or JSONL (local or s3://)
   sync             Sync an existing dataset file up to the present moment
   live             Stream real-time ticks/bars to stdout, WebSocket, Redis or NATS
   watch            Poll prices/indicators and print or POST an alert when a condition is met
-  db-load          Ingest a CSV or Parquet file into ClickHouse, PostgreSQL, QuestDB or InfluxDB
+  db-load          Load a CSV file into ClickHouse, PostgreSQL, QuestDB or InfluxDB
   instruments      Search Dukascopy instruments
   stats            Print dataset statistics
-  manifest         Inspect, verify or repair checkpoint manifests
+  manifest         Inspect, verify, repair or prune checkpoint manifests
   list-timeframes  Print supported timeframe values
   version          Print build version information
 
@@ -44,7 +44,7 @@ Run 'dukascopy-go' with no arguments in a terminal for the interactive wizard.
 examples:
   dukascopy-go instruments
   dukascopy-go instruments --query xauusd
-  dukascopy-go download --symbol xauusd --timeframe m1 --from 2024-01-02T00:00:00Z --output ./xauusd.csv
+  dukascopy-go download --symbol xauusd --timeframe m1 --last 7d --output ./xauusd.csv
   dukascopy-go sync --symbol xauusd --output ./xauusd.csv
   dukascopy-go download --symbol xauusd --timeframe d1 --from 2024-01-01T00:00:00Z --to 2024-02-01T00:00:00Z --output ./xauusd.parquet
   dukascopy-go live --symbol eurusd --timeframe tick --format jsonl

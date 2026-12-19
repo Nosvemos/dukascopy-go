@@ -1,6 +1,12 @@
 package cli
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -79,4 +85,43 @@ func TestParseWatchCondition(t *testing.T) {
 func evalBars(e *conditionEvaluator, bars []dukascopy.Bar) (bool, float64, string) {
 	result := e.Evaluate(samplesFromBars(bars))
 	return result.triggered, result.value, result.message
+}
+
+func TestWatchLoopReportsWebhookStatus(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		want   string
+	}{
+		{http.StatusOK, "webhook delivered"},
+		{http.StatusInternalServerError, "webhook rejected"},
+	} {
+		var payload watchAlertPayload
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+				t.Errorf("decode webhook payload: %v", err)
+			}
+			w.WriteHeader(tc.status)
+		}))
+
+		evaluator, err := parseWatchCondition("price > 1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fetch := func(context.Context, time.Time, time.Time) ([]watchSample, error) {
+			return []watchSample{{Time: time.Unix(1704153600, 0), Close: 1.5, Bid: 1.5, Ask: 1.6, HasAsk: true}}, nil
+		}
+		var stdout, stderr bytes.Buffer
+		opts := watchOptions{symbol: "eurusd", condition: "price > 1", granularity: dukascopy.GranularityTick, pollInterval: time.Millisecond, maxFailures: 1, once: true, webhook: server.URL}
+		err = runWatchLoop(context.Background(), opts, evaluator, fetch, &stdout, &stderr)
+		server.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(stderr.String(), tc.want) {
+			t.Fatalf("status %d: expected %q in stderr:\n%s", tc.status, tc.want, stderr.String())
+		}
+		if payload.Symbol != "EURUSD" || payload.Ask != 1.6 || payload.Timestamp != 1704153600000 {
+			t.Fatalf("unexpected payload: %+v", payload)
+		}
+	}
 }

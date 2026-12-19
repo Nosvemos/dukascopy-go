@@ -11,9 +11,8 @@ documentation fixes and pull requests are all welcome.
 - **Suggest a feature** with the [feature request form](https://github.com/Nosvemos/dukascopy-go/issues/new?template=feature_request.yml).
   Explaining the workflow behind the request (backtesting, ML pipeline, live
   bot, ...) helps a lot.
-- **Ask a question or share what you built** in
-  [Discussions](https://github.com/Nosvemos/dukascopy-go/discussions), if
-  enabled, or in an issue.
+- **Ask a question or share what you built** by
+  [opening an issue](https://github.com/Nosvemos/dukascopy-go/issues/new/choose).
 - **Star the repository** if the tool saves you time. It helps other people
   find it.
 

@@ -29,13 +29,13 @@ func runDBLoad(args []string, stdout io.Writer, stderr io.Writer) error {
 	fs := flag.NewFlagSet("db-load", flag.ContinueOnError)
 	fs.SetOutput(stdout)
 	fs.Usage = func() {
-		fmt.Fprintf(stdout, "%sdb-load:%s Ingest a CSV or Parquet file directly into ClickHouse, InfluxDB, PostgreSQL, or QuestDB\n\n", colorize(colorCyan), colorize(colorReset))
+		fmt.Fprintf(stdout, "%sdb-load:%s Ingest a CSV file (or Parquet, for ClickHouse) directly into ClickHouse, InfluxDB, PostgreSQL, or QuestDB\n\n", colorize(colorCyan), colorize(colorReset))
 		fmt.Fprint(stdout, "Usage:\n  dukascopy-go db-load [options]\n\nOptions:\n")
 		fs.PrintDefaults()
 		fmt.Fprint(stdout, "\nExamples:\n  dukascopy-go db-load --input ./eurusd_m1.csv --db clickhouse --url http://localhost:8123 --table eurusd_m1\n  dukascopy-go db-load --input ./eurusd_tick.csv --db influxdb --url http://localhost:8086 --org myorg --bucket mybucket --token mytoken --table eurusd_tick --symbol eurusd\n  dukascopy-go db-load --input ./xauusd.csv --db questdb --url tcp://localhost:9009 --table xauusd\n  dukascopy-go db-load --input ./eurusd_m1.csv --db postgres --url postgres://user:pass@localhost:5432/db --table eurusd_m1 --create-hypertable\n")
 	}
 
-	input := fs.String("input", "", "path to the local CSV or Parquet file to ingest (required)")
+	input := fs.String("input", "", "path to the local .csv or .csv.gz file to ingest; ClickHouse also accepts .parquet (required)")
 	dbType := fs.String("db", "", "target database: clickhouse, influxdb, postgres, or questdb (required)")
 	dbURL := fs.String("url", "", "database URL, e.g. http://localhost:8123 or tcp://localhost:9009 or postgres://user:pass@localhost:5432/dbname (required)")
 	table := fs.String("table", "", "target table or measurement name (required)")

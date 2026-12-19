@@ -110,10 +110,14 @@ func parseFlexibleTimestamp(value string) (time.Time, error) {
 // Profile names a predefined set of output columns.
 type Profile string
 
+// Column profiles accepted by the CLI (--simple, --full and --fused).
 const (
+	// ProfileSimple writes the reduced OHLCV column set.
 	ProfileSimple Profile = "simple"
-	ProfileFull   Profile = "full"
-	ProfileFused  Profile = "fused"
+	// ProfileFull writes separate bid and ask columns.
+	ProfileFull Profile = "full"
+	// ProfileFused writes bid/ask with spread but no mid columns.
+	ProfileFused Profile = "fused"
 )
 
 var simpleBarColumns = []string{"timestamp", "open", "high", "low", "close", "volume"}

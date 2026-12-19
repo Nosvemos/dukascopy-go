@@ -193,11 +193,11 @@ dukascopy-go download [options]
 | `--symbol` | `string` | *(required)* | Instrument symbol (e.g. `eurusd`, `xauusd`, `btcusd`). Comma-separated for batches: `eurusd,gbpusd` |
 | `--timeframe` | `string` | `m1` | `tick`, `m1`, `m3`, `m5`, `m15`, `m30`, `h1`, `h4`, `d1`, `w1`, `mn1` |
 | `--side` | `string` | `bid` | Price side: `bid` or `ask` |
-| `--output` | `string` | *(required)* | Output path (`.csv`, `.csv.gz`, `.parquet`, `.arrow`, `.ipc`, `.jsonl`, or `s3://...`) |
-| `--from` | `string` | — | Start timestamp: `YYYY-MM-DD`, `YYYY-MM-DD HH:MM`, or RFC3339 |
-| `--to` | `string` | — | End timestamp: `YYYY-MM-DD`, `YYYY-MM-DD HH:MM`, or RFC3339 |
-| `--last` | `duration` | — | Relative window: `7d`, `30d`, `6mo`, `1y` (overrides `--from`/`--to`) |
-| `--parallelism` | `int` | `1` | Number of concurrent download workers |
+| `--output` | `string` | *(required)* | Output path (`.csv`, `.csv.gz`, `.jsonl`, `.parquet`, `.arrow`/`.ipc`/`.feather`, `s3://`/`r2://`/`gs://`, or `-` for stdout). With several symbols: a directory (`./data/`) or a `{symbol}` pattern |
+| `--from` | `string` | — | Inclusive start: `YYYY-MM-DD`, `YYYY-MM-DD HH:MM[:SS]`, or RFC3339 (UTC unless an offset is given) |
+| `--to` | `string` | — | Inclusive end, same formats as `--from`; future times are clamped to now |
+| `--last` | `duration` | — | Relative window ending at `--to` (or now): `12h`, `7d`, `2w`, `6mo`, `1y`. Cannot be combined with `--from` |
+| `--parallelism` | `int` | `1` | Number of concurrent download workers (1–32) |
 
 ### Quant & Feature Engineering
 | Flag | Type | Default | Description |
@@ -308,7 +308,7 @@ dukascopy-go watch --symbol eurusd --condition "rsi < 30" --timeframe m1 --webho
   "current_price": 1.08450,
   "bid": 1.08450,
   "ask": 1.08451,
-  "message": "rsi < 30 (current: 27.84)"
+  "message": "rsi(14) < 30.00000 (current: 27.84000)"
 }
 ```
 
@@ -340,7 +340,7 @@ dukascopy-go download --symbol xauusd --timeframe tick --last 7d \
 
 ## 🗄️ Direct Database Ingestion (`db-load`)
 
-Stream massive CSV or Parquet files into high-performance time-series databases with millions of rows per second:
+Stream CSV files (`.csv`, `.csv.gz`) straight into a time-series database without an intermediate import step. ClickHouse also accepts `.parquet` input:
 
 | Database | Protocol / Engine | Command Example |
 |---|---|---|

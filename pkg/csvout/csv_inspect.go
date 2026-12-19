@@ -65,6 +65,9 @@ type GapDetail struct {
 	Interval          string
 }
 
+// Market profiles decide which gaps in a series are expected (weekends,
+// holidays, session breaks) when a dataset is inspected for missing bars.
+// MarketProfileAuto picks one from the symbol.
 const (
 	MarketProfileAuto       = "auto"
 	MarketProfileFX24x5     = "fx-24x5"
