@@ -9,6 +9,12 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
+## [0.4.0] - Unreleased
+
+dukascopy-go is now MIT licensed. This release also adds a Docker image on
+ghcr.io, prebuilt Python SDK wheels, documentation on pkg.go.dev and a round
+of CLI fixes.
+
 ### Added
 
 - Package documentation for `pkg/dukascopy`, `pkg/csvout`, `pkg/features`,
@@ -46,5 +52,22 @@ Release notes for v0.3.0 and earlier are on the
   discard) `Close` errors.
 - README: accurate coverage figures, navigation links, Docker and
   configuration-file sections, and a corrected Python async example.
+- Built with Go 1.26.12. Dependencies updated: parquet-go 0.34.0,
+  bubbletea 1.3.11, bubbles 1.0.1, huh 1.0.1, lipgloss 1.1.1 and xz 0.5.18.
 
-[Unreleased]: https://github.com/Nosvemos/dukascopy-go/compare/v0.3.0...HEAD
+### Fixed
+
+- `watch` reported a webhook that answered with a 4xx or 5xx status as
+  "delivered"; it is now reported as rejected.
+- `download --help` said `--from`/`--to` take RFC3339 only and `--output` a CSV
+  path. Both now list everything that is accepted: `YYYY-MM-DD`,
+  `YYYY-MM-DD HH:MM[:SS]` and RFC3339 times, and CSV, gzip, JSONL, Parquet,
+  Arrow, `s3://`/`r2://`/`gs://` and `-` (stdout) outputs. `--last` is
+  documented as ending at `--to` (or now) and as incompatible with `--from`.
+- `db-load` help and README claimed Parquet input for every database; only
+  ClickHouse accepts it, the others take `.csv` and `.csv.gz`.
+- The first `download` example in `dukascopy-go --help` had no end time and
+  failed when run.
+
+[Unreleased]: https://github.com/Nosvemos/dukascopy-go/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Nosvemos/dukascopy-go/compare/v0.3.0...v0.4.0
