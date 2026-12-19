@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -123,5 +124,46 @@ func TestWatchLoopReportsWebhookStatus(t *testing.T) {
 		if payload.Symbol != "EURUSD" || payload.Ask != 1.6 || payload.Timestamp != 1704153600000 {
 			t.Fatalf("unexpected payload: %+v", payload)
 		}
+	}
+}
+
+func TestRunWatchRejectsBadOptionsBeforeConnecting(t *testing.T) {
+	fake := newFakeDukascopy(t)
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"missing symbol", []string{"--condition", "price > 1"}, "--symbol is required"},
+		{"missing condition", []string{"--symbol", "eurusd"}, "--condition is required"},
+		{"zero poll interval", []string{"--symbol", "eurusd", "--condition", "price > 1", "--poll-interval", "0s"}, "--poll-interval must be greater than 0"},
+		{"negative cooldown", []string{"--symbol", "eurusd", "--condition", "price > 1", "--cooldown", "-1s"}, "--cooldown must be 0 or greater"},
+		{"zero max failures", []string{"--symbol", "eurusd", "--condition", "price > 1", "--max-failures", "0"}, "--max-failures must be at least 1"},
+		{"unknown timeframe", []string{"--symbol", "eurusd", "--condition", "price > 1", "--timeframe", "m2"}, `unsupported timeframe "m2"`},
+		{"unknown metric", []string{"--symbol", "eurusd", "--condition", "foo > 1"}, `invalid condition: unknown metric "foo"`},
+		{"bad operator", []string{"--symbol", "eurusd", "--condition", "price >> 1"}, "invalid condition: invalid condition format"},
+		{"bad number", []string{"--symbol", "eurusd", "--condition", "price > abc"}, `invalid condition: invalid target number "abc"`},
+		{"bar metric on ticks", []string{"--symbol", "eurusd", "--condition", "volume > 1", "--timeframe", "tick"}, `metric "volume" is not available with --timeframe tick`},
+		{"webhook without scheme", []string{"--symbol", "eurusd", "--condition", "price > 1", "--webhook", "localhost:8080/alert"}, "--webhook must be an http:// or https:// URL"},
+		{"webhook with other scheme", []string{"--symbol", "eurusd", "--condition", "price > 1", "--webhook", "ftp://example.com/alert"}, "--webhook must be an http:// or https:// URL"},
+		{"webhook without host", []string{"--symbol", "eurusd", "--condition", "price > 1", "--webhook", "https:///alert"}, "--webhook must be an http:// or https:// URL"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"--base-url", fake.URL(), "--once"}, tc.args...)
+			err := runWatch(args, io.Discard, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("expected an error containing %q, got %v", tc.want, err)
+			}
+		})
+	}
+	if requests := fake.total.Load(); requests != 0 {
+		t.Fatalf("option errors must be reported before any request, got %d requests", requests)
+	}
+
+	// Webhook URLs often carry a secret token; the error must not print it.
+	err := runWatch([]string{"--base-url", fake.URL(), "--symbol", "eurusd", "--condition", "price > 1", "--webhook", "hooks.example.com/T0K3N-SECRET"}, io.Discard, io.Discard)
+	if err == nil || strings.Contains(err.Error(), "T0K3N-SECRET") {
+		t.Fatalf("expected an error that hides the webhook value, got %v", err)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -117,6 +118,9 @@ func runWatch(args []string, stdout io.Writer, stderr io.Writer) error {
 	}
 	if *maxFailures < 1 {
 		return errors.New("--max-failures must be at least 1")
+	}
+	if err := validateWebhookURL(*webhook); err != nil {
+		return err
 	}
 	granularity, err := validateTimeframe(*timeframe)
 	if err != nil {
@@ -381,6 +385,21 @@ func parseWatchCondition(cond string) (*conditionEvaluator, error) {
 		return nil, fmt.Errorf("unknown metric %q (supported: price, close, open, high, low, volume, bid, ask, spread, rsi, rsi:N)", metric)
 	}
 	return evaluator, nil
+}
+
+// validateWebhookURL checks --webhook up front, so a typo is reported at
+// start-up instead of when the first alert fires. The value is not echoed:
+// webhook URLs often carry a secret token.
+func validateWebhookURL(raw string) error {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return errors.New("--webhook must be an http:// or https:// URL with a host")
+	}
+	return nil
 }
 
 // validateFor rejects metrics that the timeframe cannot provide.

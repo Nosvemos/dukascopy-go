@@ -22,6 +22,8 @@ Release notes for v0.3.0 and earlier are on the
   failed on every poll; `download` only reported them after contacting the
   server. Both now check the values first. `live --help` lists `w1` and `mn1`,
   which it already supported.
+- `watch` accepted any `--webhook` value and only failed when the first alert
+  fired. It now requires an http:// or https:// URL at start-up.
 
 ## [0.4.0] - Unreleased
 
