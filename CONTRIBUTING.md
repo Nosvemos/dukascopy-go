@@ -92,7 +92,6 @@ Short imperative subject lines, optionally with a scope, for example
 
 ## License of contributions
 
-dukascopy-go is distributed under the
-[Dukascopy-Go Source-Available Non-Commercial License](LICENSE). By opening a
+dukascopy-go is distributed under the [MIT License](LICENSE). By opening a
 pull request you agree that your contribution is provided under the same
 license.

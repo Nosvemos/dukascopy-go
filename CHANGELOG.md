@@ -21,6 +21,11 @@ Release notes for v0.3.0 and earlier are on the
 
 ### Changed
 
+- **Relicensed under the MIT License**, so the tool can now be used in any
+  project, commercial ones included. Market data downloaded from Dukascopy
+  remains subject to Dukascopy's own terms. Releases up to and including
+  v0.3.0 were published under the previous, more restrictive license; MIT
+  applies from the next release on.
 - Colored output is now used only when stdout is a terminal, so redirected or
   piped output (`dukascopy-go stats ... > report.txt`) no longer contains ANSI
   escape codes. `NO_COLOR` still disables color everywhere.
