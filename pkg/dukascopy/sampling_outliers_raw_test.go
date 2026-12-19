@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func TestCoverageBoostSamplingAndOutliers(t *testing.T) {
+func TestSamplingAndOutliers(t *testing.T) {
 	// ParseBarType
 	for _, valid := range []string{"time", "tick", "ticks", "volume", "vol", "dollar", "value"} {
 		bt, err := ParseBarType(valid)
@@ -150,7 +150,7 @@ func TestCoverageBoostSamplingAndOutliers(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostHTTPRawBytes(t *testing.T) {
+func TestHTTPRawBytes(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "404") {
 			http.NotFound(w, r)

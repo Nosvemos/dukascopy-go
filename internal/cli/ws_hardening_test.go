@@ -23,7 +23,7 @@ func wsTestDial(t *testing.T, addr string, extra map[string]string) (net.Conn, *
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 
 	headers := map[string]string{
 		"Host":                  addr,
@@ -174,7 +174,7 @@ func TestNewLiveWSServerBindsLoopbackByDefault(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	if server.ReadTimeout != 0 {
 		t.Fatalf("ReadTimeout must be unset for long-lived websocket connections, got %s", server.ReadTimeout)
 	}
@@ -227,7 +227,7 @@ func TestWsHandshakeValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for POST, got %d", resp.StatusCode)
 	}
@@ -308,7 +308,7 @@ func TestWsHubCloseAllClosesHijackedConnections(t *testing.T) {
 		t.Fatal(err)
 	}
 	go func() { _ = server.Serve(ln) }()
-	defer server.Close()
+	defer func() { _ = server.Close() }()
 
 	conn, br, resp := wsTestDial(t, ln.Addr().String(), nil)
 	if resp.StatusCode != http.StatusSwitchingProtocols {
@@ -328,7 +328,7 @@ func TestWsHubCloseAllClosesHijackedConnections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn2.Close()
+	defer func() { _ = conn2.Close() }()
 	handshake := "GET /stream HTTP/1.1\r\nHost: " + ln.Addr().String() +
 		"\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + testWSKey + "\r\n\r\n"
 	if _, err := conn2.Write([]byte(handshake)); err != nil {

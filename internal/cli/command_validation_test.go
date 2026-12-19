@@ -12,7 +12,7 @@ import (
 	"github.com/Nosvemos/dukascopy-go/pkg/csvout"
 )
 
-func TestCoverageBoostStylesAndTUI(t *testing.T) {
+func TestStylesAndTUI(t *testing.T) {
 	// Themes: default, catppuccin, nord, gruvbox, dracula
 	themes := []string{"default", "catppuccin", "nord", "gruvbox", "dracula"}
 	for _, th := range themes {
@@ -80,7 +80,7 @@ func TestCoverageBoostStylesAndTUI(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostStatsDetails(t *testing.T) {
+func TestStatsDetails(t *testing.T) {
 	var buf bytes.Buffer
 	gaps := []csvout.GapDetail{
 		{

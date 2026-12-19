@@ -277,7 +277,7 @@ func TestRunDBLoad_InputIsDirectory(t *testing.T) {
 func TestRunDBLoad_InfluxDB_MissingToken(t *testing.T) {
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -297,7 +297,7 @@ func TestRunDBLoad_InfluxDB_MissingToken(t *testing.T) {
 func TestRunDBLoad_InfluxDB_MissingOrg(t *testing.T) {
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -317,7 +317,7 @@ func TestRunDBLoad_InfluxDB_MissingOrg(t *testing.T) {
 func TestRunDBLoad_InfluxDB_MissingBucket(t *testing.T) {
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -336,7 +336,7 @@ func TestRunDBLoad_InfluxDB_MissingBucket(t *testing.T) {
 
 func TestRunDBLoad_InfluxDB_ParquetUnsupported(t *testing.T) {
 	f, _ := os.CreateTemp("", "*.parquet")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -374,7 +374,7 @@ func TestIngestClickHouse_MockServer(t *testing.T) {
 
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n2024-01-02T00:00:00Z,1.0865,1.0867\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -403,7 +403,7 @@ func TestIngestClickHouse_ServerError(t *testing.T) {
 
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -426,7 +426,7 @@ func TestIngestClickHouse_Gzip(t *testing.T) {
 	defer ts.Close()
 
 	f, _ := os.CreateTemp("", "*.csv.gz")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -454,7 +454,7 @@ func TestIngestClickHouse_ParquetFile(t *testing.T) {
 
 	f, _ := os.CreateTemp("", "*.parquet")
 	_, _ = f.Write([]byte("PAR1"))
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -478,7 +478,7 @@ func TestIngestInfluxDB_MockServer(t *testing.T) {
 		gr, err := gzip.NewReader(bytes.NewReader(body))
 		if err == nil {
 			lastBody, _ = io.ReadAll(gr)
-			gr.Close()
+			_ = gr.Close()
 		} else {
 			lastBody = body
 		}
@@ -494,7 +494,7 @@ func TestIngestInfluxDB_MockServer(t *testing.T) {
 	_, _ = f.WriteString("timestamp,bid,ask,bid_volume,ask_volume\n")
 	_, _ = f.WriteString("2024-01-02T00:00:00Z,1.08650,1.08652,1.5,2.0\n")
 	_, _ = f.WriteString("2024-01-02T00:00:01Z,1.08651,1.08653,1.2,1.8\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -526,7 +526,7 @@ func TestIngestInfluxDB_BatchFlush(t *testing.T) {
 		tsStr := time.Date(2024, 1, 2, 0, i/60, i%60, 0, time.UTC).Format(time.RFC3339)
 		_, _ = fmt.Fprintf(f, "%s,1.0865%d,1.0867%d\n", tsStr, i, i)
 	}
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -550,8 +550,8 @@ func TestIngestInfluxDB_GZIPInput(t *testing.T) {
 	f, _ := os.CreateTemp("", "*.csv.gz")
 	gz := gzip.NewWriter(f)
 	_, _ = gz.Write([]byte("timestamp,bid,ask\n2024-01-02T00:00:00Z,1.0865,1.0867\n"))
-	gz.Close()
-	f.Close()
+	_ = gz.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
@@ -571,7 +571,7 @@ func TestIngestInfluxDB_ServerError(t *testing.T) {
 
 	f, _ := os.CreateTemp("", "*.csv")
 	_, _ = f.WriteString("timestamp,bid,ask\n2024-01-02T00:00:00Z,1.0865,1.0867\n")
-	f.Close()
+	_ = f.Close()
 	defer os.Remove(f.Name())
 
 	var stdout, stderr bytes.Buffer
