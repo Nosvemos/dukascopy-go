@@ -84,6 +84,7 @@ of CLI fixes.
 - `db-load --db questdb` read a mistyped port in `--url` (for example
   `localhost:90O9`) as port 0 and failed with a connection error; it now
   reports the invalid port.
+- `live --redis` accepted any URL scheme, such as `http://`, and `redis://` with no host dialed `[localhost:6379]:6379`; it now takes `redis://` or a bare `host:port`, and rejects `rediss://` since TLS is not supported.
 
 [Unreleased]: https://github.com/Nosvemos/dukascopy-go/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/Nosvemos/dukascopy-go/compare/v0.3.0...v0.4.0

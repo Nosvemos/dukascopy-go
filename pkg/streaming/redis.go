@@ -50,6 +50,10 @@ func (e RedisError) Error() string { return "redis error: " + string(e) }
 // A purely numeric first path segment is the database number (sent with
 // SELECT); the remainder of the path is the channel or "stream:<key>".
 // The database only affects stream keys; Pub/Sub channels are global.
+//
+// A URL without a scheme ("localhost:6379/market_eurusd") is read as redis://.
+// Any other scheme is an error, rediss:// included: the publisher has no TLS
+// and would otherwise send the password in the clear to a TLS port.
 func NewRedisPublisher(rawURL string) (*RedisPublisher, error) {
 	if !strings.Contains(rawURL, "://") {
 		rawURL = "redis://" + rawURL
@@ -58,12 +62,19 @@ func NewRedisPublisher(rawURL string) (*RedisPublisher, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid redis url %q: %w", redactURL(rawURL), urlParseCause(err))
 	}
+	switch u.Scheme {
+	case "redis":
+	case "rediss":
+		return nil, errors.New("redis url uses rediss:// (TLS), which this publisher does not support; use redis://")
+	default:
+		// Only the scheme is shown: the rest of the URL may hold a password.
+		return nil, fmt.Errorf("unsupported redis url scheme %q; use redis://host:port/channel", u.Scheme)
+	}
 
 	host := u.Host
 	if host == "" {
 		host = "localhost:6379"
-	}
-	if u.Port() == "" && !strings.HasSuffix(host, ":") {
+	} else if u.Port() == "" && !strings.HasSuffix(host, ":") {
 		host = net.JoinHostPort(strings.Trim(host, "[]"), "6379")
 	}
 
