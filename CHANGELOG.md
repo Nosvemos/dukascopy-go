@@ -17,6 +17,8 @@ Release notes for v0.3.0 and earlier are on the
 - `FORCE_COLOR` environment variable to keep colored output when stdout is not
   a terminal.
 - `Dockerfile` for running the CLI in a container.
+- Release builds publish a multi-arch Docker image (linux/amd64, linux/arm64)
+  to `ghcr.io/nosvemos/dukascopy-go`.
 - Contributing guide, code of conduct, issue forms and pull request template.
 
 ### Changed

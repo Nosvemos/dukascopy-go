@@ -1,0 +1,12 @@
+# Image published to ghcr.io by GoReleaser (see dockers_v2 in .goreleaser.yml).
+# GoReleaser puts the prebuilt binary for each platform in $TARGETPLATFORM/.
+# To build an image from source instead, use the Dockerfile.
+FROM gcr.io/distroless/static-debian12:nonroot
+ARG TARGETPLATFORM
+COPY $TARGETPLATFORM/dukascopy-go /usr/local/bin/dukascopy-go
+# HOME points at a world-writable directory so the instrument cache also works
+# when the container runs with an arbitrary --user.
+ENV HOME=/tmp
+WORKDIR /data
+ENTRYPOINT ["dukascopy-go"]
+CMD ["--help"]

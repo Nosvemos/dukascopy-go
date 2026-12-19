@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: write
+  # Push the release image to ghcr.io/nosvemos/dukascopy-go.
+  packages: write
 
 jobs:
   goreleaser:
@@ -64,6 +66,16 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
