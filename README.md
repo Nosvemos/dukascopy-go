@@ -8,6 +8,7 @@
     <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml"><img src="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/release.yml"><img src="https://github.com/Nosvemos/dukascopy-go/actions/workflows/release.yml/badge.svg" alt="Release"></a>
     <a href="https://pkg.go.dev/github.com/Nosvemos/dukascopy-go"><img src="https://pkg.go.dev/badge/github.com/Nosvemos/dukascopy-go.svg" alt="Go Reference"></a>
+    <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FNosvemos%2Fdukascopy-go%2Fbadges%2Fcoverage.json" alt="Coverage"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/releases"><img src="https://img.shields.io/github/v/release/Nosvemos/dukascopy-go" alt="Latest release"></a>
     <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Nosvemos/dukascopy-go" alt="Go version"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
@@ -445,7 +446,7 @@ go build -o dukascopy-go ./cmd/dukascopy-go
 
 ### 🧪 Package Test Coverage
 
-Unit-test statement coverage per package (about 82% overall), measured with `make cover`:
+Unit-test statement coverage per package (about 82% overall), measured with `make cover`. CI measures it on every push and shows the per-package table in the run summary; the coverage badge above is updated from `main`:
 
 | Package | Purpose | Coverage |
 |---|---|:---:|

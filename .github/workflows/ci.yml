@@ -70,6 +70,8 @@ jobs:
   race-coverage:
     name: Race detector and coverage
     runs-on: ubuntu-latest
+    outputs:
+      total: ${{ steps.coverage.outputs.total }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -85,9 +87,22 @@ jobs:
         run: go test -race -count=1 ./pkg/... ./internal/...
 
       - name: Coverage profile
+        id: coverage
+        shell: bash
         run: |
-          go test -count=1 -covermode=atomic -coverprofile=coverage.out ./pkg/... ./internal/...
-          go tool cover -func=coverage.out | tail -n 1
+          set -o pipefail
+          go test -count=1 -covermode=atomic -coverprofile=coverage.out ./pkg/... ./internal/... | tee test-output.txt
+          total="$(go tool cover -func=coverage.out | awk '/^total:/ {sub(/%/, "", $NF); print $NF}')"
+          echo "total=$total" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Test coverage: ${total}%"
+            echo
+            echo "| Package | Statement coverage |"
+            echo "|---|---:|"
+            awk '$1 == "ok" && /coverage:/ { for (i = 1; i <= NF; i++) if ($i == "coverage:") printf "| `%s` | %s |\n", $2, $(i+1) }' test-output.txt
+            echo
+            echo "Total over \`./pkg/...\` and \`./internal/...\`, measured with \`go test -coverprofile\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage profile
         uses: actions/upload-artifact@v7
@@ -95,3 +110,40 @@ jobs:
           name: coverage
           path: coverage.out
           if-no-files-found: error
+
+  coverage-badge:
+    name: Publish coverage badge
+    # Runs only for pushes to main. It writes a shields.io endpoint JSON file
+    # to the "badges" branch, which the README badge reads. No third-party
+    # service or token is involved.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: race-coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: coverage-badge
+      cancel-in-progress: true
+    steps:
+      - name: Write badge JSON and push it to the badges branch
+        shell: bash
+        env:
+          TOTAL: ${{ needs.race-coverage.outputs.total }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOTAL" ]; then
+            echo "no coverage total from the race-coverage job" >&2
+            exit 1
+          fi
+          color="$(awk -v t="$TOTAL" 'BEGIN { if (t >= 90) print "brightgreen"; else if (t >= 80) print "green"; else if (t >= 70) print "yellowgreen"; else if (t >= 60) print "yellow"; else print "orange" }')"
+          mkdir badges && cd badges
+          git init -q -b badges
+          printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s"}\n' "$TOTAL" "$color" > coverage.json
+          cat coverage.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "Update coverage badge to ${TOTAL}% (${GITHUB_SHA::7})"
+          # The branch only ever holds the latest badge, so it is replaced on every run.
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:badges
