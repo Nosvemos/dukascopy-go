@@ -31,7 +31,7 @@ func printUsage(w io.Writer) {
   sync             Sync an existing dataset file up to the present moment
   live             Stream real-time ticks/bars to stdout, WebSocket, Redis or NATS
   watch            Poll prices/indicators and print or POST an alert when a condition is met
-  db-load          Ingest a CSV or Parquet file into ClickHouse, PostgreSQL, QuestDB or InfluxDB
+  db-load          Load a CSV file into ClickHouse, PostgreSQL, QuestDB or InfluxDB
   instruments      Search Dukascopy instruments
   stats            Print dataset statistics
   manifest         Inspect, verify or repair checkpoint manifests

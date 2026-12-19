@@ -340,7 +340,7 @@ dukascopy-go download --symbol xauusd --timeframe tick --last 7d \
 
 ## 🗄️ Direct Database Ingestion (`db-load`)
 
-Stream massive CSV or Parquet files into high-performance time-series databases with millions of rows per second:
+Stream CSV files (`.csv`, `.csv.gz`) straight into a time-series database without an intermediate import step. ClickHouse also accepts `.parquet` input:
 
 | Database | Protocol / Engine | Command Example |
 |---|---|---|
