@@ -14,6 +14,10 @@ Release notes for v0.3.0 and earlier are on the
 - `download` and `sync` rejected nothing for `--last 0d` or a negative value
   such as `--last -5h` and went on with an empty range; such values are now
   an error.
+- A stray word among the options (for example `instruments gold` instead of
+  `--query gold`, or an unquoted value with a space) made every command
+  silently ignore all options after it; only `sync` reported it. Every command
+  now stops with "unexpected argument".
 
 ## [0.4.0] - Unreleased
 

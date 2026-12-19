@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"io"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -156,5 +158,51 @@ func TestSplitCommaList(t *testing.T) {
 		if got := splitCommaList(tc.value); !reflect.DeepEqual(got, tc.want) {
 			t.Fatalf("splitCommaList(%q) = %#v, want %#v", tc.value, got, tc.want)
 		}
+	}
+}
+
+// The flag package stops at the first non-flag argument. Every command must
+// report it instead of silently dropping the options that follow it.
+func TestCommandsRejectPositionalArguments(t *testing.T) {
+	fake := newFakeDukascopy(t)
+	dir := t.TempDir()
+	output := filepath.Join(dir, "out.csv")
+	withStderr := func(run func([]string, io.Writer, io.Writer) error) func([]string) error {
+		return func(args []string) error { return run(args, io.Discard, io.Discard) }
+	}
+	withoutStderr := func(run func([]string, io.Writer) error) func([]string) error {
+		return func(args []string) error { return run(args, io.Discard) }
+	}
+	cases := []struct {
+		name  string
+		run   func([]string) error
+		args  []string
+		extra string
+	}{
+		{"download", withStderr(runDownload), []string{"--base-url", fake.URL(), "--symbol", "xauusd", "gbpusd", "--last", "1d", "--output", output}, "gbpusd"},
+		{"sync", withStderr(runSync), []string{"--base-url", fake.URL(), "--symbol", "xauusd", "--output", output, "now", "--last", "1d"}, "now"},
+		{"instruments", withoutStderr(runInstruments), []string{"--base-url", fake.URL(), "gold"}, "gold"},
+		{"watch", withStderr(runWatch), []string{"--base-url", fake.URL(), "--symbol", "eurusd", "--condition", "price", ">", "1", "--once"}, ">"},
+		{"live", withStderr(runLiveStream), []string{"--base-url", fake.URL(), "--symbol", "eurusd", "extra", "--format", "csv"}, "extra"},
+		{"db-load", withStderr(runDBLoad), []string{"bars.csv", "--db", "clickhouse"}, "bars.csv"},
+		{"stats", withoutStderr(runStats), []string{"--input", output, "extra"}, "extra"},
+		{"manifest inspect", withoutStderr(runManifest), []string{"inspect", "--output", output, "extra"}, "extra"},
+		{"manifest verify", withoutStderr(runManifest), []string{"verify", "--output", output, "extra"}, "extra"},
+		{"manifest repair", withoutStderr(runManifest), []string{"repair", "--output", output, "extra"}, "extra"},
+		{"manifest prune", withoutStderr(runManifest), []string{"prune", "--output", output, "extra"}, "extra"},
+		{"manifest clean-duplicates", withoutStderr(runManifest), []string{"clean-duplicates", "--output", output, "extra"}, "extra"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			restoreCSVGlobals(t)
+			err := tc.run(tc.args)
+			want := `unexpected argument "` + tc.extra + `"`
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("expected an error containing %q, got %v", want, err)
+			}
+		})
+	}
+	if requests := fake.total.Load(); requests != 0 {
+		t.Fatalf("argument errors must be reported before any request, got %d requests", requests)
 	}
 }

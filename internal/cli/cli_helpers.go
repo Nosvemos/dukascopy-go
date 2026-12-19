@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/url"
@@ -168,6 +169,16 @@ func validateFillGaps(value string) (string, error) {
 	default:
 		return "", fmt.Errorf("unsupported --fill-gaps value %q (supported: none, forward)", value)
 	}
+}
+
+// rejectPositionalArgs fails when arguments are left after the flags. The
+// flag package stops parsing at the first one, so every option after a stray
+// word (an unquoted value with a space, a missing --) would be ignored.
+func rejectPositionalArgs(fs *flag.FlagSet) error {
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q; options after it were not read (quote values that contain spaces)", fs.Arg(0))
+	}
+	return nil
 }
 
 // validateParallelism checks --parallelism.

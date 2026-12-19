@@ -31,6 +31,9 @@ func runStats(args []string, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 	if strings.TrimSpace(*inputPath) == "" {
 		return errors.New("--input is required")
 	}

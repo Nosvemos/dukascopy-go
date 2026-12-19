@@ -65,6 +65,9 @@ func runDownload(args []string, stdout io.Writer, stderr io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 
 	if strings.Contains(*symbol, ",") {
 		symbols := splitSymbols(*symbol)

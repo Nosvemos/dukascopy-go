@@ -99,6 +99,9 @@ func runWatch(args []string, stdout io.Writer, stderr io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 
 	if strings.TrimSpace(*symbol) == "" {
 		return errors.New("--symbol is required")

@@ -130,6 +130,9 @@ func runInstruments(args []string, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 	applyInstrumentConfigDefaults(fs, limit, baseURL)
 	if *limit <= 0 && *limit != -1 {
 		return errors.New("--limit must be greater than 0 (or set to -1 for unlimited)")

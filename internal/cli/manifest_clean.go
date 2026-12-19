@@ -27,6 +27,9 @@ func runManifestCleanDuplicates(args []string, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if err := rejectPositionalArgs(fs); err != nil {
+		return err
+	}
 
 	targetPath := strings.TrimSpace(*outputPath)
 	explicitManifest := strings.TrimSpace(*manifestPath)
