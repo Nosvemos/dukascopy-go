@@ -24,6 +24,9 @@ Release notes for v0.3.0 and earlier are on the
   which it already supported.
 - `watch` accepted any `--webhook` value and only failed when the first alert
   fired. It now requires an http:// or https:// URL at start-up.
+- `db-load --db questdb` read a mistyped port in `--url` (for example
+  `localhost:90O9`) as port 0 and failed with a connection error; it now
+  reports the invalid port.
 
 ## [0.4.0] - Unreleased
 
