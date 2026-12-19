@@ -437,7 +437,7 @@ type csvMergeSink struct {
 
 func newCSVMergeSink(target io.Writer, file *os.File, gzipped bool, cfg *csvout.Config, columns []string, tsIndex int) (*csvMergeSink, error) {
 	sink := &csvMergeSink{file: file, cfg: cfg, tsIndex: tsIndex, scratch: make([]string, len(columns))}
-	var w io.Writer = target
+	w := target
 	if file != nil {
 		sink.buf = bufio.NewWriterSize(file, 64*1024)
 		w = sink.buf

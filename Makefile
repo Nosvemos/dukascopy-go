@@ -35,7 +35,7 @@ build:
 test:
 	$(GO) test ./pkg/... ./internal/... ./cmd/...
 
-## e2e: end-to-end suite (downloads live data; needs network)
+## e2e: end-to-end suite (runs the real binary against built-in mock servers)
 e2e:
 	$(GO) test -v ./tests/e2e/...
 

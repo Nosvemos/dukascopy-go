@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -26,16 +27,19 @@ func printUsage(w io.Writer) {
 	fmt.Fprintf(w, "Version: %s\n\n", buildinfo.VersionString())
 	fmt.Fprintf(w, "Global flags: --config <path.json>\n\n")
 	fmt.Fprintf(w, "%sCommands%s\n", colorize(colorCyan), colorize(colorReset))
-	fmt.Fprint(w, `  instruments  Search Dukascopy instruments
-  stats        Print dataset statistics
-  manifest     Inspect or verify checkpoint manifests
-  download     Download historical data and save it as CSV or Parquet
-  sync         Sync an existing dataset file up to the present moment
-  live         Stream real-time ticks/bars to stdout and optional WebSocket server
-  watch        Poll prices/indicators and print or POST an alert when a condition is met
-  db-load      Ingest a CSV or Parquet file directly into ClickHouse or InfluxDB
+	fmt.Fprint(w, `  download         Download historical data as CSV, Parquet, Arrow or JSONL (local or s3://)
+  sync             Sync an existing dataset file up to the present moment
+  live             Stream real-time ticks/bars to stdout, WebSocket, Redis or NATS
+  watch            Poll prices/indicators and print or POST an alert when a condition is met
+  db-load          Ingest a CSV or Parquet file into ClickHouse, PostgreSQL, QuestDB or InfluxDB
+  instruments      Search Dukascopy instruments
+  stats            Print dataset statistics
+  manifest         Inspect, verify or repair checkpoint manifests
   list-timeframes  Print supported timeframe values
-  version      Print build version information
+  version          Print build version information
+
+Run 'dukascopy-go <command> --help' for the flags of a command.
+Run 'dukascopy-go' with no arguments in a terminal for the interactive wizard.
 
 examples:
   dukascopy-go instruments
@@ -331,8 +335,22 @@ func inclusiveDownloadEnd(value time.Time) time.Time {
 	return value.UTC().Add(time.Nanosecond)
 }
 
+// stdoutIsTerminal reports whether the process stdout is a terminal. It is
+// evaluated once: the answer does not change while the process runs.
+var stdoutIsTerminal = sync.OnceValue(func() bool { return isInteractiveTerminal(os.Stdout) })
+
+// colorize returns the ANSI escape code when colored output is wanted and ""
+// otherwise. Color follows the no-color.org convention: NO_COLOR disables it,
+// FORCE_COLOR (any value but "0") enables it, and otherwise it is used only
+// when stdout is a terminal, so redirected or piped output stays plain text.
 func colorize(code string) string {
 	if strings.TrimSpace(os.Getenv("NO_COLOR")) != "" {
+		return ""
+	}
+	if force := strings.TrimSpace(os.Getenv("FORCE_COLOR")); force != "" && force != "0" {
+		return code
+	}
+	if !stdoutIsTerminal() {
 		return ""
 	}
 	return code
