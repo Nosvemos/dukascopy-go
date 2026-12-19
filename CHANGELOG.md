@@ -20,6 +20,11 @@ Release notes for v0.3.0 and earlier are on the
 - Release builds publish a multi-arch Docker image (linux/amd64, linux/arm64)
   to `ghcr.io/nosvemos/dukascopy-go`.
 - Contributing guide, code of conduct, issue forms and pull request template.
+- Python SDK wheels for Linux (x86_64, aarch64), macOS (arm64, x86_64) and
+  Windows (AMD64) are built and tested in CI, and published to PyPI on
+  release tags.
+- CI writes a per-package coverage table to the run summary, and the README
+  shows a coverage badge generated from `main`.
 
 ### Changed
 
@@ -37,6 +42,8 @@ Release notes for v0.3.0 and earlier are on the
   `--proxy-file`).
 - `dukascopy-go --help` lists commands in aligned columns, mentions every
   supported database for `db-load` and points to per-command help.
+- Test files are named after what they test, and tests check (or explicitly
+  discard) `Close` errors.
 - README: accurate coverage figures, navigation links, Docker and
   configuration-file sections, and a corrected Python async example.
 
