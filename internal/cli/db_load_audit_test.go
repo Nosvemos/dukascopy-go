@@ -99,7 +99,7 @@ func TestIngestClickHouse_TransportErrorDoesNotLeakCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := ln.Addr().String()
-	ln.Close() // nothing listens there any more
+	_ = ln.Close() // nothing listens there any more
 
 	path := writeTickCSV(t, 1)
 	err = ingestClickHouse(context.Background(), io.Discard, io.Discard, path, "http://bob:urlsecret@"+addr, "t", "admin", "flagsecret", 2*time.Second)
@@ -243,7 +243,7 @@ func startQuestDBTestServer(t *testing.T, closeAfter int) *questDBTestServer {
 		t.Fatal(err)
 	}
 	srv := &questDBTestServer{addr: ln.Addr().String()}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			conn, err := ln.Accept()
@@ -252,7 +252,7 @@ func startQuestDBTestServer(t *testing.T, closeAfter int) *questDBTestServer {
 			}
 			atomic.AddInt32(&srv.accepts, 1)
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				if closeAfter >= 0 {
 					_, _ = io.CopyN(io.Discard, c, int64(closeAfter))
 					return
@@ -315,7 +315,7 @@ func TestQuestDBTCPDoesNotReconnectAfterSendFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	reader := csv.NewReader(f)
 	header, _ := reader.Read()
 	host, portStr, _ := net.SplitHostPort(srv.addr)
@@ -366,7 +366,7 @@ func TestQuestDBTCPRetriesOnlyInitialDial(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := ln.Addr().(*net.TCPAddr)
-	ln.Close()
+	_ = ln.Close()
 
 	reader := csv.NewReader(strings.NewReader("timestamp,bid\n2024-01-02T00:00:00Z,1\n"))
 	header, _ := reader.Read()
@@ -507,7 +507,7 @@ func TestIngestPostgresPingIsBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	var held []net.Conn
 	var mu sync.Mutex
 	go func() {
@@ -524,7 +524,7 @@ func TestIngestPostgresPingIsBounded(t *testing.T) {
 	defer func() {
 		mu.Lock()
 		for _, c := range held {
-			c.Close()
+			_ = c.Close()
 		}
 		mu.Unlock()
 	}()

@@ -114,7 +114,7 @@ func TestCleanParquetDuplicates(t *testing.T) {
 	defer closeFile()
 
 	reader := parquetReaderFactory(file, pf.Schema())
-	defer reader.Close()
+	defer func() { _ = reader.Close() }()
 
 	rows := make([]map[string]any, 10)
 	for i := range rows {
@@ -181,7 +181,7 @@ func TestParquetStreamWriter(t *testing.T) {
 	defer closeFile()
 
 	reader := parquetReaderFactory(file, pf.Schema())
-	defer reader.Close()
+	defer func() { _ = reader.Close() }()
 
 	rows := make([]map[string]any, 10)
 	for i := range rows {

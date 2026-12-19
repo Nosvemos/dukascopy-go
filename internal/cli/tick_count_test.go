@@ -222,7 +222,7 @@ func readTickCountCSV(t *testing.T, path string) [][]string {
 	if err != nil {
 		t.Fatalf("open CSV %s: %v", path, err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	rows, err := csv.NewReader(file).ReadAll()
 	if err != nil {
 		t.Fatalf("read CSV %s: %v", path, err)

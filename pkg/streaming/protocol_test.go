@@ -65,7 +65,7 @@ func startFakeRedis(t *testing.T, reply func(args []string) string) (addr string
 				return
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				r := bufio.NewReader(c)
 				for {
 					args, err := readTestRESPCommand(r)
@@ -103,7 +103,7 @@ func TestRedisXADDBulkReplyKeepsRepliesInSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	if err := pub.Publish(context.Background(), []byte("one")); err != nil {
 		t.Fatalf("first XADD: %v", err)
@@ -133,7 +133,7 @@ func TestRedisSelectDBAndACLAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 	if pub.db != 3 || !pub.isStream || pub.streamKey != "eurusd" {
 		t.Fatalf("parsed %+v", pub)
 	}
@@ -143,7 +143,7 @@ func TestRedisSelectDBAndACLAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub2.Close()
+	defer func() { _ = pub2.Close() }()
 	if pub2.channel != "market_data" || pub2.db != 2 {
 		t.Fatalf("parsed %+v", pub2)
 	}
@@ -200,7 +200,7 @@ func TestRedisPublishHonoursContextDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
@@ -250,7 +250,7 @@ func startFakeNATS(t *testing.T, info string) *fakeNATS {
 			default:
 			}
 			go func(c net.Conn) {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				_, _ = c.Write([]byte("INFO " + f.info + "\r\n"))
 				r := bufio.NewReader(c)
 				for {
@@ -299,7 +299,7 @@ func TestNATSAnswersServerPing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 	if err := pub.Publish(context.Background(), []byte("hello")); err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func TestNATSReportsServerErrOnNextPublish(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 	if err := pub.Publish(context.Background(), []byte("x")); err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +366,7 @@ func TestNATSSendsCredentialsFromURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tok.Close()
+	defer func() { _ = tok.Close() }()
 	if err := tok.Publish(context.Background(), []byte("x")); err != nil {
 		t.Fatal(err)
 	}
@@ -382,7 +382,7 @@ func TestNATSRejectsTLSRequiredServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 	err = pub.Publish(context.Background(), []byte("x"))
 	if err == nil || !strings.Contains(err.Error(), "TLS") {
 		t.Fatalf("expected TLS error, got %v", err)
@@ -394,13 +394,13 @@ func TestNATSRejectsConnectErr(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go func() {
 		c, err := ln.Accept()
 		if err != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		_, _ = c.Write([]byte("INFO {}\r\n"))
 		r := bufio.NewReader(c)
 		for {
@@ -417,7 +417,7 @@ func TestNATSRejectsConnectErr(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 	if err := pub.Publish(context.Background(), []byte("x")); err == nil || !strings.Contains(err.Error(), "Authorization Violation") {
 		t.Fatalf("expected authorization error, got %v", err)
 	}
@@ -442,20 +442,20 @@ func TestNATSHandshakeHonoursContextDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go func() {
 		c, err := ln.Accept()
 		if err != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		_, _ = io.Copy(io.Discard, c)
 	}()
 	pub, err := NewNATSPublisher("nats://" + ln.Addr().String() + "/a")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pub.Close()
+	defer func() { _ = pub.Close() }()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()

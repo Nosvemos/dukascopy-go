@@ -25,7 +25,7 @@ func TestClientDatafeedEngine(t *testing.T) {
 	var compressedTicks bytes.Buffer
 	w1, _ := lzma.NewWriter(&compressedTicks)
 	w1.Write(rawTicks.Bytes())
-	w1.Close()
+	_ = w1.Close()
 
 	// Create mock lzma bytes for minute candles
 	var rawCandles bytes.Buffer
@@ -39,7 +39,7 @@ func TestClientDatafeedEngine(t *testing.T) {
 	var compressedCandles bytes.Buffer
 	w2, _ := lzma.NewWriter(&compressedCandles)
 	w2.Write(rawCandles.Bytes())
-	w2.Close()
+	_ = w2.Close()
 
 	// Start mock http server
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

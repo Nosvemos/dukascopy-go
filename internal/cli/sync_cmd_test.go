@@ -64,7 +64,7 @@ func TestSyncWithEmptyExistingCSV(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create temp file: %v", err)
 	}
-	f.Close()
+	_ = f.Close()
 
 	// Try running sync without fallback should fail
 	err = runSync([]string{"--symbol", "EURUSD", "--output", outputPath}, &bytes.Buffer{}, &bytes.Buffer{})
@@ -84,7 +84,7 @@ func TestSyncWithParquetError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create temp file: %v", err)
 	}
-	f.Close()
+	_ = f.Close()
 
 	err = runSync([]string{"--symbol", "EURUSD", "--output", outputPath}, &bytes.Buffer{}, &bytes.Buffer{})
 	if err == nil {

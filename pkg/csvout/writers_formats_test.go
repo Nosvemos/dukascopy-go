@@ -11,7 +11,7 @@ import (
 	"github.com/Nosvemos/dukascopy-go/pkg/dukascopy"
 )
 
-func TestCoverageBoostJSONLAndWriters(t *testing.T) {
+func TestJSONLAndWriters(t *testing.T) {
 	now := time.Now().UTC()
 	inst := dukascopy.Instrument{Name: "EURUSD", PriceScale: 5}
 	bars := []dukascopy.Bar{
@@ -72,7 +72,7 @@ func TestCoverageBoostJSONLAndWriters(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostMarketHolidayAndProfiles(t *testing.T) {
+func TestMarketHolidayAndProfiles(t *testing.T) {
 	// Easter Sunday and Good Friday
 	g1 := goodFriday(2024, time.UTC)
 	if g1.Month() != time.March || g1.Day() != 29 {
@@ -138,7 +138,7 @@ func TestCoverageBoostMarketHolidayAndProfiles(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostParquetAssemblyErrors(t *testing.T) {
+func TestParquetAssemblyErrors(t *testing.T) {
 	cfg := DefaultConfig()
 
 	// Empty parts
@@ -157,7 +157,7 @@ func TestCoverageBoostParquetAssemblyErrors(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostParquetRangeAndAudit(t *testing.T) {
+func TestParquetRangeAndAudit(t *testing.T) {
 	dir := t.TempDir()
 	sourceParquet := filepath.Join(dir, "source.parquet")
 	inst := dukascopy.Instrument{Name: "EURUSD", PriceScale: 5}
@@ -210,7 +210,7 @@ func TestCoverageBoostParquetRangeAndAudit(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostWriteBarsWithFeaturesMultiFormat(t *testing.T) {
+func TestWriteBarsWithFeaturesMultiFormat(t *testing.T) {
 	dir := t.TempDir()
 	inst := dukascopy.Instrument{Name: "EURUSD", PriceScale: 5}
 	now := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
@@ -281,7 +281,7 @@ func TestCoverageBoostWriteBarsWithFeaturesMultiFormat(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostAuditCSVAndProfileResolution(t *testing.T) {
+func TestAuditCSVAndProfileResolution(t *testing.T) {
 	dir := t.TempDir()
 
 	// 1. Audit CSV with empty file
@@ -321,7 +321,7 @@ func TestCoverageBoostAuditCSVAndProfileResolution(t *testing.T) {
 // TestCoverageBoostMarketClosureBoundaries covers the nextLikelyOTCClosureBoundary,
 // nextLikelyFXClosureBoundary, nextLikelyEquityClosureBoundary, isLikelyFXMarketClosed,
 // isLikelyEquityMarketClosed, isExpectedGapForProfile, and gapMarketLocation paths.
-func TestCoverageBoostMarketClosureBoundaries(t *testing.T) {
+func TestMarketClosureBoundaries(t *testing.T) {
 	loc, err := time.LoadLocation("America/New_York")
 	if err != nil {
 		t.Skip("no America/New_York timezone available")
@@ -466,7 +466,7 @@ func TestCoverageBoostMarketClosureBoundaries(t *testing.T) {
 }
 
 // TestCoverageBoostParquetStreamWriter covers CreateParquetStreamWriter and Close paths.
-func TestCoverageBoostParquetStreamWriter(t *testing.T) {
+func TestCreateParquetStreamWriterWritesBatches(t *testing.T) {
 	dir := t.TempDir()
 	outPath := filepath.Join(dir, "stream.parquet")
 	cols := []string{"timestamp", "open", "close", "volume"}
@@ -508,7 +508,7 @@ func TestCoverageBoostParquetStreamWriter(t *testing.T) {
 }
 
 // TestCoverageBoostJSONLFilePaths covers writeTicksJSONL and writeBarsJSONL file path branches.
-func TestCoverageBoostJSONLFilePaths(t *testing.T) {
+func TestJSONLFilePaths(t *testing.T) {
 	dir := t.TempDir()
 	inst := dukascopy.Instrument{Name: "EURUSD", PriceScale: 5}
 	now := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
@@ -544,7 +544,7 @@ func TestCoverageBoostJSONLFilePaths(t *testing.T) {
 	}
 }
 
-func TestCoverageBoostParquetAssemblyAndCleanDuplicates(t *testing.T) {
+func TestParquetAssemblyAndCleanDuplicates(t *testing.T) {
 	dir := t.TempDir()
 	inst := dukascopy.Instrument{Name: "EURUSD", PriceScale: 5}
 	now := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)

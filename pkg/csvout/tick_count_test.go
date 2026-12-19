@@ -89,7 +89,7 @@ func TestTickCountRoundTripsAcrossOutputFormats(t *testing.T) {
 	}
 	defer closeParquet()
 	parquetReader := DefaultConfig().parquetReaderFactory(parquetFile, parquetData.Schema())
-	defer parquetReader.Close()
+	defer func() { _ = parquetReader.Close() }()
 	parquetRows := []map[string]any{{}}
 	rowsRead, err := parquetReader.Read(parquetRows)
 	if err != nil && err != io.EOF {
@@ -108,12 +108,12 @@ func TestTickCountRoundTripsAcrossOutputFormats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open Arrow: %v", err)
 	}
-	defer arrowFile.Close()
+	defer func() { _ = arrowFile.Close() }()
 	arrowReader, err := ipc.NewFileReader(arrowFile)
 	if err != nil {
 		t.Fatalf("read Arrow file: %v", err)
 	}
-	defer arrowReader.Close()
+	defer func() { _ = arrowReader.Close() }()
 	if got := arrowReader.Schema().Field(2).Type.ID(); got != arrow.INT64 {
 		t.Fatalf("Arrow tick_count type = %s, want INT64", got)
 	}

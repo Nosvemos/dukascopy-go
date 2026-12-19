@@ -108,13 +108,13 @@ func TestWsComputeAcceptKey(t *testing.T) {
 
 func TestWsWriteTextFrame_Small(t *testing.T) {
 	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
+	defer func() { _ = srv.Close() }()
+	defer func() { _ = cli.Close() }()
 
 	payload := []byte("hello world")
 	go func() {
 		_ = wsWriteTextFrame(srv, payload)
-		srv.Close()
+		_ = srv.Close()
 	}()
 
 	// Frame = 2-byte header + payload
@@ -139,13 +139,13 @@ func TestWsWriteTextFrame_Small(t *testing.T) {
 
 func TestWsWriteTextFrame_Medium(t *testing.T) {
 	srv, cli := net.Pipe()
-	defer srv.Close()
-	defer cli.Close()
+	defer func() { _ = srv.Close() }()
+	defer func() { _ = cli.Close() }()
 
 	payload := bytes.Repeat([]byte("a"), 200) // > 125, requires 2-byte extended length
 	go func() {
 		_ = wsWriteTextFrame(srv, payload)
-		srv.Close()
+		_ = srv.Close()
 	}()
 
 	buf := make([]byte, 512)
@@ -173,7 +173,7 @@ func TestWsHandler_NotWebSocket(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
@@ -192,7 +192,7 @@ func TestWsHandler_MissingKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
@@ -408,7 +408,7 @@ func TestWSHealthEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("expected 200, got %d", resp.StatusCode)
 	}
@@ -462,7 +462,7 @@ func TestWSHandlerDisconnectCleansUp(t *testing.T) {
 	}
 
 	// Close client connection to trigger server-side Read error and cleanup
-	conn.Close()
+	_ = conn.Close()
 
 	// Verify that the client is unregistered from the hub
 	time.Sleep(100 * time.Millisecond)
