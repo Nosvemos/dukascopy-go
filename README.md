@@ -308,7 +308,7 @@ dukascopy-go watch --symbol eurusd --condition "rsi < 30" --timeframe m1 --webho
   "current_price": 1.08450,
   "bid": 1.08450,
   "ask": 1.08451,
-  "message": "rsi < 30 (current: 27.84)"
+  "message": "rsi(14) < 30.00000 (current: 27.84000)"
 }
 ```
 

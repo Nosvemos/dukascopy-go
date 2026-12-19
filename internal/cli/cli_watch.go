@@ -285,8 +285,13 @@ func runWatchLoop(ctx context.Context, opts watchOptions, evaluator *conditionEv
 						fmt.Fprintf(stderr, "%swatch%s webhook error: %v\n", colorize(colorRed), colorize(colorReset), postErr)
 					} else {
 						_ = resp.Body.Close()
-						fmt.Fprintf(stderr, "%swatch%s webhook delivered to %s (status: %d)\n",
-							colorize(colorGreen), colorize(colorReset), opts.webhook, resp.StatusCode)
+						if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+							fmt.Fprintf(stderr, "%swatch%s webhook delivered to %s (status: %d)\n",
+								colorize(colorGreen), colorize(colorReset), opts.webhook, resp.StatusCode)
+						} else {
+							fmt.Fprintf(stderr, "%swatch%s webhook rejected by %s (status: %d)\n",
+								colorize(colorRed), colorize(colorReset), opts.webhook, resp.StatusCode)
+						}
 					}
 				}
 
