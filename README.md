@@ -10,7 +10,7 @@
     <a href="https://pkg.go.dev/github.com/Nosvemos/dukascopy-go"><img src="https://pkg.go.dev/badge/github.com/Nosvemos/dukascopy-go.svg" alt="Go Reference"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/releases"><img src="https://img.shields.io/github/v/release/Nosvemos/dukascopy-go" alt="Latest release"></a>
     <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Nosvemos/dukascopy-go" alt="Go version"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available%20non--commercial-blue" alt="License"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/stargazers"><img src="https://img.shields.io/github/stars/Nosvemos/dukascopy-go?style=flat" alt="GitHub stars"></a>
   </p>
   <p><i>Forex (100+ Pairs) • Precious Metals • Cryptocurrencies • Commodities • CFDs • Stocks • Indices</i></p>
@@ -482,9 +482,6 @@ Bug reports, feature ideas and pull requests are welcome. Read [CONTRIBUTING.md]
 
 ## 📜 License
 
-This project is licensed under the **Dukascopy-Go Source-Available Non-Commercial License**.
+dukascopy-go is released under the [MIT License](LICENSE): you may use, modify and redistribute it, including in commercial and closed-source projects, as long as the copyright notice is kept.
 
-- ✅ **Allowed**: Source code viewing, personal use, private research/testing, modification, and free non-commercial redistribution.
-- ❌ **Prohibited**: Commercial use, resale, paid distribution, SaaS/hosting services, sublicensing, and integration into commercial products.
-
-See the full [LICENSE](LICENSE) file for details.
+Market data downloaded from Dukascopy is subject to Dukascopy's own terms.
