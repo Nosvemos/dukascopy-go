@@ -31,10 +31,44 @@ type HTTPStatusError struct {
 
 func (e *HTTPStatusError) Error() string {
 	msg := fmt.Sprintf("dukascopy api %s returned %d %s", e.URL, e.StatusCode, http.StatusText(e.StatusCode))
-	if e.Body != "" {
-		msg += ": " + e.Body
+	if body := summarizeErrorBody(e.Body); body != "" {
+		msg += ": " + body
+	}
+	if e.StatusCode == http.StatusForbidden {
+		msg += " (access refused by the server: this often happens behind a VPN or a blocked network, or after too many requests; try again later, lower --parallelism, add --rate-limit, or use --proxy-file)"
 	}
 	return msg
+}
+
+// errorSummaryLimit bounds the response text quoted in an error message.
+const errorSummaryLimit = 200
+
+// summarizeErrorBody turns a response body into a short one-line text for an
+// error message. HTML error pages (as served by CDNs) are reduced to their
+// visible text, so the message does not end up full of markup.
+func summarizeErrorBody(body string) string {
+	body = strings.TrimSpace(body)
+	if strings.Contains(body, "<") && strings.Contains(body, ">") {
+		var text strings.Builder
+		inTag := false
+		for _, r := range body {
+			switch {
+			case r == '<':
+				inTag = true
+				text.WriteRune(' ')
+			case r == '>':
+				inTag = false
+			case !inTag:
+				text.WriteRune(r)
+			}
+		}
+		body = text.String()
+	}
+	body = strings.Join(strings.Fields(body), " ")
+	if runes := []rune(body); len(runes) > errorSummaryLimit {
+		body = string(runes[:errorSummaryLimit]) + "..."
+	}
+	return body
 }
 
 // Is makes errors.Is(err, ErrNoData) true for a 404 response.

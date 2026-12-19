@@ -708,3 +708,24 @@ func writeCLIJSON(w http.ResponseWriter, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(payload)
 }
+
+func TestColorizeHonorsForceColorAndPlainOutput(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("FORCE_COLOR", "1")
+	if got := colorize(colorCyan); got != colorCyan {
+		t.Fatalf("expected FORCE_COLOR to enable color output, got %q", got)
+	}
+
+	// Under `go test` stdout is not a terminal, so without FORCE_COLOR the
+	// output must stay plain.
+	t.Setenv("FORCE_COLOR", "0")
+	if got := colorize(colorCyan); got != "" {
+		t.Fatalf("expected no color when stdout is not a terminal, got %q", got)
+	}
+
+	t.Setenv("NO_COLOR", "1")
+	t.Setenv("FORCE_COLOR", "1")
+	if got := colorize(colorCyan); got != "" {
+		t.Fatalf("expected NO_COLOR to win over FORCE_COLOR, got %q", got)
+	}
+}
