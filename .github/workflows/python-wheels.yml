@@ -1,0 +1,159 @@
+name: Python wheels
+
+# Builds platform wheels of the Python SDK (sdk/python). Each wheel bundles the
+# native Go library (built with -buildmode=c-shared) and is tagged
+# py3-none-<platform>: it works on every Python 3.9+ of that platform.
+#
+# - workflow_dispatch, and pull requests that touch the SDK: build and test
+#   the wheels only (no publishing).
+# - push of a v* tag: build, test and publish to PyPI with trusted publishing.
+#   The package version is taken from the tag (v0.4.0 -> 0.4.0).
+#
+# Note: tags created by GitHub Actions with GITHUB_TOKEN (for example by the
+# workflow_dispatch path of release.yml) do not trigger other workflows. Push
+# release tags from a local clone, or run this workflow by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "sdk/python/**"
+      - "cmd/dukascopy-go-sdk/**"
+      - ".github/workflows/python-wheels.yml"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-wheels-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-wheels:
+    name: Wheel for ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            arch: x86_64
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+          - name: macos-arm64
+            os: macos-latest
+            arch: arm64
+          - name: macos-x86_64
+            os: macos-15-intel
+            arch: x86_64
+          - name: windows-amd64
+            os: windows-latest
+            arch: AMD64
+    env:
+      # Go 1.26 supports macOS 12 and later; build the library and tag the
+      # wheel for that minimum.
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set package version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed -i.bak -E "s/^version = \".*\"/version = \"${version}\"/" sdk/python/pyproject.toml
+          rm sdk/python/pyproject.toml.bak
+          grep -n '^version' sdk/python/pyproject.toml
+
+      # Linux wheels are built inside the manylinux container, which installs
+      # Go itself (see CIBW_BEFORE_ALL_LINUX). macOS and Windows build the
+      # library on the runner.
+      - name: Setup Go
+        if: runner.os != 'Linux'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build native library (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared \
+            -o sdk/python/dukascopy_go/libdukascopy.dylib ./cmd/dukascopy-go-sdk
+          rm -f sdk/python/dukascopy_go/libdukascopy.h
+
+      - name: Build native library (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          gcc --version | head -n 1
+          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared \
+            -o sdk/python/dukascopy_go/libdukascopy.dll ./cmd/dukascopy-go-sdk
+          rm -f sdk/python/dukascopy_go/libdukascopy.h
+
+      - name: Build and test wheel
+        uses: pypa/cibuildwheel@v4.4.0
+        with:
+          package-dir: sdk/python
+          output-dir: wheelhouse
+        env:
+          # The wheel does not depend on the Python ABI, so one build per
+          # platform is enough.
+          CIBW_BUILD: cp312-*
+          CIBW_SKIP: "*-musllinux_*"
+          CIBW_ARCHS: ${{ matrix.arch }}
+          CIBW_BEFORE_ALL_LINUX: >-
+            set -eu;
+            goarch="$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')";
+            gover="$(awk '/^toolchain/ {print $2}' go.mod)";
+            curl -fsSL "https://go.dev/dl/${gover}.linux-${goarch}.tar.gz" | tar -C /usr/local -xz;
+            CGO_ENABLED=1 /usr/local/go/bin/go build -trimpath -buildmode=c-shared
+            -o sdk/python/dukascopy_go/libdukascopy.so ./cmd/dukascopy-go-sdk;
+            rm -f sdk/python/dukascopy_go/libdukascopy.h
+          # The Go library only links against system libraries; there is
+          # nothing for delvewheel to bundle on Windows.
+          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: ""
+          # Load the bundled library from the installed wheel (not the source
+          # tree), then run the offline test suite.
+          CIBW_TEST_COMMAND: >-
+            python -c "import dukascopy_go as d; lib = d._load_library(); d._bind_library_functions(lib); print('native library loaded from', d.__file__)"
+            && python -m unittest discover -s {package}/tests -v
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    # Only for release tags; never for workflow_dispatch runs.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build-wheels
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/dukascopy-go
+    permissions:
+      id-token: write
+    steps:
+      - name: Download wheels
+        uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+
+      - name: List wheels
+        run: ls -l dist
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
