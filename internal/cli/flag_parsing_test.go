@@ -51,6 +51,12 @@ func TestParseLookback(t *testing.T) {
 		{"3q", "unsupported lookback unit: q"},
 		{"1.5d", "unsupported lookback unit"},
 		{"2 weeks", "unsupported lookback unit"},
+		// A window that is empty or ends after now would download nothing or
+		// a zero-length range without saying so.
+		{"0d", "must be a positive duration"},
+		{"0h", "must be a positive duration"},
+		{"-5h", "must be a positive duration"},
+		{"-2d", "must be a positive duration"},
 	}
 	for _, tc := range errorCases {
 		t.Run("error/"+tc.value, func(t *testing.T) {

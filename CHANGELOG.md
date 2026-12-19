@@ -9,6 +9,12 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
+### Fixed
+
+- `download` and `sync` rejected nothing for `--last 0d` or a negative value
+  such as `--last -5h` and went on with an empty range; such values are now
+  an error.
+
 ## [0.4.0] - Unreleased
 
 dukascopy-go is now MIT licensed. This release also adds a Docker image on

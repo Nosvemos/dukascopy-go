@@ -541,6 +541,8 @@ func TestDownloadValidation(t *testing.T) {
 		{"unparseable from", []string{"--symbol", "xauusd", "--from", "02/01/2024", "--to", "2024-01-03", "--output", output}, "--from must be RFC3339 or YYYY-MM-DD format"},
 		{"unparseable to", []string{"--symbol", "xauusd", "--from", "2024-01-02", "--to", "tomorrow", "--output", output}, "--to must be RFC3339 or YYYY-MM-DD format"},
 		{"unknown last unit", []string{"--symbol", "xauusd", "--last", "3q", "--output", output}, "--last unsupported lookback unit: q"},
+		{"zero last", []string{"--symbol", "xauusd", "--last", "0d", "--output", output}, "--last must be a positive duration"},
+		{"negative last", []string{"--symbol", "xauusd", "--last", "-5h", "--output", output}, "--last must be a positive duration"},
 		{"last without unit", []string{"--symbol", "xauusd", "--last", "30", "--output", output}, "--last missing unit in lookback"},
 		{"live with to", []string{"--symbol", "xauusd", "--live", "--from", "2024-01-02", "--to", "2024-01-03", "--output", output}, "--to cannot be combined with --live"},
 		{"unknown timezone", append(append([]string{}, threeDayArgs...), "--output", output, "--timezone", "Mars/Olympus"), `invalid timezone "Mars/Olympus"`},
