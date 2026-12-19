@@ -1,6 +1,6 @@
 <div align="center">
   <h1>dukascopy-go 🚀</h1>
-  <p><b>The fastest, single-binary engine for historical tick/bar downloads, real-time streaming, and quant feature engineering.</b></p>
+  <p><b>A fast, single-binary engine for Dukascopy historical tick/bar downloads, real-time streaming, and quant feature engineering.</b></p>
 
   <img width="800" height="210" alt="download" src="https://github.com/user-attachments/assets/f240008c-5e87-4139-bddb-20b55ac15743" />
   
@@ -8,10 +8,22 @@
     <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml"><img src="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/release.yml"><img src="https://github.com/Nosvemos/dukascopy-go/actions/workflows/release.yml/badge.svg" alt="Release"></a>
     <a href="https://pkg.go.dev/github.com/Nosvemos/dukascopy-go"><img src="https://pkg.go.dev/badge/github.com/Nosvemos/dukascopy-go.svg" alt="Go Reference"></a>
-    <a href="https://img.shields.io/badge/coverage-90%25%2B-brightgreen"><img src="https://img.shields.io/badge/coverage-90%25%2B-brightgreen" alt="Coverage"></a>
     <a href="https://github.com/Nosvemos/dukascopy-go/releases"><img src="https://img.shields.io/github/v/release/Nosvemos/dukascopy-go" alt="Latest release"></a>
+    <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Nosvemos/dukascopy-go" alt="Go version"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available%20non--commercial-blue" alt="License"></a>
+    <a href="https://github.com/Nosvemos/dukascopy-go/stargazers"><img src="https://img.shields.io/github/stars/Nosvemos/dukascopy-go?style=flat" alt="GitHub stars"></a>
   </p>
   <p><i>Forex (100+ Pairs) • Precious Metals • Cryptocurrencies • Commodities • CFDs • Stocks • Indices</i></p>
+  <p>
+    <a href="#-installation">Installation</a> •
+    <a href="#-quick-start">Quick Start</a> •
+    <a href="#-cli-commands--subcommands">Commands</a> •
+    <a href="#-quant-feature-engineering-engine">Features</a> •
+    <a href="#-go-sdk">Go SDK</a> •
+    <a href="#-python-sdk">Python SDK</a> •
+    <a href="#-contributing">Contributing</a>
+  </p>
+  <p>If dukascopy-go saves you time, please consider giving it a ⭐. It helps other quants and developers find it.</p>
 </div>
 
 ---
@@ -20,7 +32,7 @@
 
 | Feature | `dukascopy-go` | Legacy Node.js / Python Tools |
 |---|---|---|
-| **Speed & Concurrency** | 🚀 Native Go + Multi-Worker Parallelism (~100× Faster) | 🐢 Slow single-threaded scripts |
+| **Speed & Concurrency** | 🚀 Native Go + up to 32 parallel download workers, with retries, backoff and rate limiting | 🐢 Mostly single-threaded scripts |
 | **Quant Features & ML** | 🧠 On-the-fly Indicators (RSI, EMA, ATR, VWAP, Volatility) | ❌ Raw OHLCV only, requires pandas post-processing |
 | **Alternative Bar Sampling** | 📊 Tick, Volume, and Dollar/Nominal Bars | ❌ Time-based bars only |
 | **Data Lake & Cloud** | ☁️ Direct S3 / Cloudflare R2 / GCS / MinIO Streaming Upload (single PUT, up to 5 GiB) | ❌ Local disk only |
@@ -43,6 +55,18 @@ Pre-built standalone binaries for **Windows, Linux, and macOS (Apple Silicon & I
 ```bash
 go install github.com/Nosvemos/dukascopy-go/cmd/dukascopy-go@latest
 ```
+
+### Run with Docker:
+
+```bash
+docker build -t dukascopy-go https://github.com/Nosvemos/dukascopy-go.git
+docker run --rm -v "$PWD:/data" --user "$(id -u):$(id -g)" dukascopy-go \
+  download --symbol eurusd --timeframe m1 --last 7d --output /data/eurusd.csv
+```
+
+The image is a ~40 MB static, shell-less (distroless) image; `/data` is the working directory.
+
+Check the installation with `dukascopy-go version`.
 
 ### Install Python SDK (build from source):
 
@@ -96,14 +120,14 @@ dukascopy-go download --symbol xauusd --bar-type tick --bar-size 500 --last 7d -
 dukascopy-go download --symbol eurusd --bar-type volume --bar-size 1000000 --last 30d --output ./eurusd_vol.parquet
 ```
 
-### Tick record counts on time bars
+### 6. Tick Record Counts on Time Bars
 Add `tick_count` to a historical time-bar download to count source tick records in each UTC interval:
 ```bash
 dukascopy-go download --symbol eurusd --timeframe m1 --last 30d --output ./eurusd_m1.csv --tick-count
 ```
 `tick_count` is a feed-activity indicator, not a count of executed trades. It is separate from the existing `volume` field, which continues to report Dukascopy bid/ask liquidity volume. Counting requires an additional raw-tick download; it is supported for historical time bars, not live or custom tick/volume/dollar bars. You can also request it through `--custom-columns timestamp,open,high,low,close,volume,tick_count`.
 
-### 6. Direct Cloud Storage Upload
+### 7. Direct Cloud Storage Upload
 Stream directly to your AWS S3, Cloudflare R2, Google Cloud Storage, or MinIO bucket:
 ```bash
 dukascopy-go download --symbol eurusd --timeframe m1 --from 2024-01-01 --to 2024-04-01 \
@@ -122,8 +146,35 @@ dukascopy-go download --symbol eurusd --timeframe m1 --from 2024-01-01 --to 2024
 | `watch` | Monitor live prices and indicator thresholds with automated HTTP Webhook alerts. |
 | `db-load` | High-throughput streaming ingestion into ClickHouse, TimescaleDB, QuestDB, or InfluxDB. |
 | `stats` | Inspect dataset integrity, summary statistics, and gap profiles. |
-| `manifest` | Manage chunked cache manifests (`inspect`, `verify`, `repair`, `clean-duplicates`). |
+| `manifest` | Manage checkpoint manifests (`inspect`, `verify`, `repair`, `prune`, `clean-duplicates`). |
 | `instruments` | Search offline fallback list and online Dukascopy instrument registry. |
+| `list-timeframes` | Print the supported timeframe values. |
+| `version` | Print build version, commit and date. |
+
+Every command has its own help: `dukascopy-go <command> --help`.
+
+### Configuration file
+
+Defaults for any command can live in a JSON, YAML or TOML file, passed with `--config` or the `DUKASCOPY_CONFIG` environment variable. Flags given on the command line always win:
+
+```json
+{
+  "download": {
+    "timeframe": "m1",
+    "parallelism": 4,
+    "retries": 5,
+    "retry_backoff": "750ms",
+    "rate_limit": "150ms",
+    "partition": "auto"
+  }
+}
+```
+
+```bash
+dukascopy-go --config ./dukascopy.json download --symbol eurusd --last 30d --output ./eurusd.parquet
+```
+
+Colored output is used only when stdout is a terminal. Set `NO_COLOR=1` to turn it off everywhere, or `FORCE_COLOR=1` to keep it when piping.
 
 ---
 
@@ -338,31 +389,37 @@ func main() {
 ## 🐍 Python SDK
 
 ```python
-import dukascopy_go as dukascopy
+import asyncio
 from datetime import datetime
 
-# Download directly to pandas DataFrame
+import dukascopy_go as dukascopy
+
+# Download directly to a pandas DataFrame
 df = dukascopy.to_dataframe(
     symbol="EURUSD",
     timeframe="m1",
     from_date=datetime(2024, 1, 1, 0, 0),
-    to_date=datetime(2024, 1, 2, 0, 0)
+    to_date=datetime(2024, 1, 2, 0, 0),
 )
 print(df.head())
 
-# Async download to Parquet file
-await dukascopy.download_async(
-    symbol="XAUUSD",
-    timeframe="tick",
-    output_path="./gold.parquet",
-    from_date=datetime(2024, 1, 1),
-    to_date=datetime(2024, 1, 2)
+# Async download to a Parquet file
+asyncio.run(
+    dukascopy.download_async(
+        symbol="XAUUSD",
+        timeframe="tick",
+        output_path="./gold.parquet",
+        from_date=datetime(2024, 1, 1),
+        to_date=datetime(2024, 1, 2),
+    )
 )
 ```
 
 ---
 
 ## 🛠️ Development & Testing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. The short version (`make build`, `make test`, `make lint` do the same):
 
 ```bash
 # Clone the repository
@@ -379,7 +436,7 @@ go test -cover ./...
 go test -coverprofile=coverage.out ./...
 go tool cover -html=coverage.out -o coverage.html
 
-# Run End-to-End integration suite
+# Run End-to-End suite (real binary against built-in mock servers, no network needed)
 go test -v ./tests/e2e/...
 
 # Build binary
@@ -388,17 +445,32 @@ go build -o dukascopy-go ./cmd/dukascopy-go
 
 ### 🧪 Package Test Coverage
 
+Unit-test statement coverage per package (about 82% overall), measured with `make cover`:
+
 | Package | Purpose | Coverage |
 |---|---|:---:|
 | `internal/buildinfo` | Binary build metadata & versioning | **100.0%** |
-| `internal/checkpoint` | SHA-256 partition manifest & state recovery | **100.0%** |
 | `pkg/features` | Technical indicators, returns, VWAP & volatility | **96.4%** |
+| `internal/checkpoint` | SHA-256 partition manifest & state recovery | **95.5%** |
+| `pkg/dukascopy` | LZMA/Bi5 decoder, HTTP client, outlier scrubbing & sampling | **94.8%** |
 | `pkg/cloud` | AWS S3, Cloudflare R2, GCS & MinIO streaming | **92.9%** |
-| `pkg/dukascopy` | LZMA/Bi5 decoder, HTTP client, outlier scrubbing & sampling | **90.9%** |
 | `pkg/streaming` | Redis Streams/PubSub & NATS publishers, tick microstructure metrics | **89.0%** |
-| `pkg/csvout` | High-speed CSV, Parquet, Arrow, JSONL writers & market calendars | **83.0%** |
-| `internal/cli` | Interactive TUI, commands, database loaders & watchers | **64.2%** *(+100% E2E)* |
-| `tests/e2e` | Full multi-symbol download, manifest repair & sync test suite | **100% Passing** |
+| `pkg/csvout` | High-speed CSV, Parquet, Arrow, JSONL writers & market calendars | **86.9%** |
+| `internal/cli` | Interactive TUI, commands, database loaders & watchers | **74.9%** |
+
+The CLI is additionally exercised end to end by `tests/e2e` (multi-symbol downloads, manifest repair, sync, partitioning, output formats).
+
+---
+
+## 🤝 Contributing
+
+Bug reports, feature ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, open an issue with one of the [issue forms](https://github.com/Nosvemos/dukascopy-go/issues/new/choose), and see [CHANGELOG.md](CHANGELOG.md) for what changed recently. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+### ⭐ Star History
+
+<a href="https://star-history.com/#Nosvemos/dukascopy-go&Date">
+  <img src="https://api.star-history.com/svg?repos=Nosvemos/dukascopy-go&type=Date" alt="Star History Chart" width="600">
+</a>
 
 ---
 
