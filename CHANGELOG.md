@@ -9,7 +9,7 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-20
 
 dukascopy-go is now MIT licensed. This release also adds a Docker image on
 ghcr.io, prebuilt Python SDK wheels, documentation on pkg.go.dev and a round
