@@ -116,3 +116,23 @@ func TestProgressViewRendersFine(t *testing.T) {
 		t.Errorf("expected 'DUKASCOPY-GO' in view, got: %s", view)
 	}
 }
+
+func TestProgressTUISpeedIsARate(t *testing.T) {
+	// Values from a real 15-year XAUUSD m1 download, 21 s in: 67.0 MB written.
+	// The speed line used to print the total ("67.0 MB/s").
+	model := progressTUIModel{
+		throughputStartedAt: time.Now().Add(-21 * time.Second),
+		completedRows:       2743543,
+		completedBytes:      67 << 20,
+	}
+	speed := model.speedText()
+	if !strings.HasPrefix(speed, "3.19 MB/s (") || !strings.HasSuffix(speed, " rows/s)") {
+		t.Fatalf("speedText = %q, want 3.19 MB/s and a rows/s rate", speed)
+	}
+
+	model.throughputBaseBytes = 64 << 20
+	model.throughputBaseRows = 2600000
+	if speed := model.speedText(); !strings.HasPrefix(speed, "146 KB/s (") {
+		t.Fatalf("speedText after a reset = %q, want the rate since the base (146 KB/s)", speed)
+	}
+}

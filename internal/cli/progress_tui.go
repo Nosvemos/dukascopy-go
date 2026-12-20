@@ -439,7 +439,8 @@ func (m progressTUIModel) speedText() string {
 
 	switch {
 	case byteDelta > 0:
-		return fmt.Sprintf("%s/s (%.0f rows/s)", formatByteCount(byteDelta), float64(rowDelta)/elapsed.Seconds())
+		bytesPerSecond := int64(float64(byteDelta) / elapsed.Seconds())
+		return fmt.Sprintf("%s/s (%.0f rows/s)", formatByteCount(bytesPerSecond), float64(rowDelta)/elapsed.Seconds())
 	case rowDelta > 0:
 		return fmt.Sprintf("%.0f rows/s", float64(rowDelta)/elapsed.Seconds())
 	case partDelta > 0:

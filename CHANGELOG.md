@@ -9,6 +9,11 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
+### Fixed
+
+- The progress screen showed the total size written as the download speed
+  (`speed 67.0 MB/s` after writing 67 MB in 21 s); it now shows the rate.
+
 ## [0.4.0] - 2026-12-20
 
 dukascopy-go is now MIT licensed. This release also adds a Docker image on
