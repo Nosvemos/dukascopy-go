@@ -2,7 +2,8 @@
   <h1>dukascopy-go 🚀</h1>
   <p><b>A fast, single-binary engine for Dukascopy historical tick/bar downloads, real-time streaming, and quant feature engineering.</b></p>
 
-  <img width="800" height="210" alt="download" src="https://github.com/user-attachments/assets/f240008c-5e87-4139-bddb-20b55ac15743" />
+  <img src="assets/demo.svg" width="760" alt="dukascopy-go downloads 15 years of one-minute XAUUSD bars, 5,324,361 rows, to a 133 MB Parquet file in 45 seconds" />
+  <p><sub>Real output: 15 years of one-minute gold bars, 5.3 million rows, written to Parquet in 45 s.</sub></p>
   
   <p>
     <a href="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml"><img src="https://github.com/Nosvemos/dukascopy-go/actions/workflows/ci.yml/badge.svg" alt="CI"></a>

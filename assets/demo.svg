@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="266" viewBox="0 0 760 266" role="img" aria-label="dukascopy-go downloads 15 years of one-minute XAUUSD bars, 5,324,361 rows, to a 133 MB Parquet file in 45 seconds">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12.5px;white-space:pre}@keyframes a0{0%,3.00%{opacity:0}3.01%,97.0%{opacity:1}100%{opacity:0}}.a0{animation:a0 14.0s linear infinite}@keyframes a1{0%,12.00%{opacity:0}12.01%,97.0%{opacity:1}100%{opacity:0}}.a1{animation:a1 14.0s linear infinite}@keyframes a2{0%,12.00%{opacity:0}12.01%,27.00%{opacity:1}27.01%,100%{opacity:0}}.a2{animation:a2 14.0s linear infinite}@keyframes a3{0%,27.00%{opacity:0}27.01%,42.00%{opacity:1}42.01%,100%{opacity:0}}.a3{animation:a3 14.0s linear infinite}@keyframes a4{0%,42.00%{opacity:0}42.01%,56.00%{opacity:1}56.01%,100%{opacity:0}}.a4{animation:a4 14.0s linear infinite}@keyframes a5{0%,56.00%{opacity:0}56.01%,68.00%{opacity:1}68.01%,100%{opacity:0}}.a5{animation:a5 14.0s linear infinite}@keyframes a6{0%,68.00%{opacity:0}68.01%,97.0%{opacity:1}100%{opacity:0}}.a6{animation:a6 14.0s linear infinite}@keyframes a7{0%,74.00%{opacity:0}74.01%,97.0%{opacity:1}100%{opacity:0}}.a7{animation:a7 14.0s linear infinite}</style>
+<rect width="760" height="266" rx="10" fill="#0d1117"/>
+<rect width="760" height="30" rx="10" fill="#161b22"/>
+<rect y="20" width="760" height="10" fill="#161b22"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/><circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="380.0" y="19" fill="#8b949e" text-anchor="middle" style="font-size:12px">dukascopy-go: real output</text>
+<g class="a0">
+<text x="18" y="52" fill="#e6edf3">$ dukascopy-go download --symbol xauusd --timeframe m1 \</text>
+<text x="18" y="71" fill="#e6edf3">    --from 2011-01-01 --to 2026-01-01 --output ./xauusd.parquet</text>
+</g>
+<g class="a1">
+<text x="18" y="98" fill="#e6edf3" style="font-weight:700">DUKASCOPY-GO</text>
+<rect x="122" y="86" width="92" height="16" fill="#39c5cf"/>
+<text x="127" y="98" fill="#0d1117" style="font-weight:700">DOWNLOADING</text>
+<line x1="18" y1="107" x2="742" y2="107" stroke="#6e7681" stroke-dasharray="3 3"/>
+<text x="18" y="148"><tspan fill="#7ee787" style="font-weight:700">pair</tspan><tspan fill="#e6edf3"> xauusd  m1  bid</tspan></text>
+<text x="18" y="167"><tspan fill="#7ee787" style="font-weight:700">mode</tspan><tspan fill="#e6edf3"> none  workers 1</tspan></text>
+<text x="18" y="186"><tspan fill="#7ee787" style="font-weight:700">out</tspan><tspan fill="#e6edf3"> ./xauusd.parquet</tspan></text>
+</g>
+<g class="a2">
+<text x="742" y="98" fill="#8b949e" text-anchor="end">elapsed 2s</text>
+<text x="18" y="129" fill="#e6edf3">downloading <tspan fill="#3fb950">[------------------------------]</tspan>   3%  minute 150/4697</text>
+<text x="18" y="205" fill="#e6edf3">parts -  chunk minute 150/4697  2011-06-27  rows 173,904  size 4.35 MB</text>
+</g>
+<g class="a3">
+<text x="742" y="98" fill="#8b949e" text-anchor="end">elapsed 9s</text>
+<text x="18" y="129" fill="#e6edf3">downloading <tspan fill="#3fb950">[=====-------------------------]</tspan>  19%  minute 929/4697</text>
+<text x="18" y="205" fill="#e6edf3">parts -  chunk minute 929/4697  2013-12-20  rows 1,069,138  size 26.3 MB</text>
+</g>
+<g class="a4">
+<text x="742" y="98" fill="#8b949e" text-anchor="end">elapsed 21s</text>
+<text x="18" y="129" fill="#e6edf3">downloading <tspan fill="#3fb950">[===============---------------]</tspan>  51%  minute 2415/4697</text>
+<text x="18" y="205" fill="#e6edf3">parts -  chunk minute 2415/4697  2018-09-16  rows 2,743,543  size 67.0 MB</text>
+</g>
+<g class="a5">
+<text x="742" y="98" fill="#8b949e" text-anchor="end">elapsed 33s</text>
+<text x="18" y="129" fill="#e6edf3">downloading <tspan fill="#3fb950">[==========================----]</tspan>  87%  minute 4102/4697</text>
+<text x="18" y="205" fill="#e6edf3">parts -  chunk minute 4102/4697  2024-02-08  rows 4,651,220  size 115 MB</text>
+</g>
+<g class="a6">
+<text x="742" y="98" fill="#8b949e" text-anchor="end">elapsed 45s</text>
+<text x="18" y="129" fill="#e6edf3">downloading <tspan fill="#3fb950">[==============================]</tspan> 100%  minute 4697/4697</text>
+<text x="18" y="205" fill="#e6edf3">parts -  chunk minute 4697/4697  completed  rows 5,324,361  size 133 MB</text>
+</g>
+<text class="a7" x="18" y="243"><tspan fill="#3fb950">wrote</tspan><tspan fill="#e6edf3"> 5324361 bars to ./xauusd.parquet</tspan></text>
+</svg>
