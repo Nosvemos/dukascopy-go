@@ -5,7 +5,15 @@ Dukascopy historical market data downloader. The heavy lifting is done by a
 native Go shared library (`libdukascopy.so` / `.dll` / `.dylib`) loaded with
 `ctypes`, so wheels are platform-specific.
 
-No wheel is published on PyPI at the moment; build from source.
+## Install
+
+```bash
+pip install dukascopy-go
+pip install "dukascopy-go[pandas]"   # with pandas and PyArrow
+```
+
+Wheels are published for Linux (x86_64, aarch64), macOS (Intel, Apple Silicon)
+and Windows (x64). On other platforms, build from source.
 
 ## Build from source
 

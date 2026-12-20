@@ -72,9 +72,14 @@ From the next release on, prebuilt multi-arch images (linux/amd64, linux/arm64) 
 
 Check the installation with `dukascopy-go version`.
 
-### Install Python SDK (build from source):
+### Install Python SDK:
 
-No wheel is published on PyPI yet. Build the native library and install the package from a clone (needs Go and a C compiler for cgo):
+```bash
+pip install dukascopy-go             # Core SDK
+pip install "dukascopy-go[pandas]"   # With Pandas & PyArrow integration
+```
+
+Wheels are published for Linux (x86_64, aarch64), macOS (Intel, Apple Silicon) and Windows (x64). On other platforms, build the native library and install the package from a clone (needs Go and a C compiler for cgo):
 
 ```bash
 go build -buildmode=c-shared -o sdk/python/dukascopy_go/libdukascopy.so ./cmd/dukascopy-go-sdk  # .dll on Windows, .dylib on macOS (or: make sdk)
