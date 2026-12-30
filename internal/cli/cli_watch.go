@@ -373,7 +373,7 @@ func parseWatchCondition(cond string) (*conditionEvaluator, error) {
 				return nil, fmt.Errorf("unknown metric %q", metric)
 			}
 			period, err = strconv.Atoi(rest)
-			if err != nil || period < 1 {
+			if err != nil || period < 1 || period > features.MaxPeriod {
 				return nil, fmt.Errorf("invalid rsi period in %q", metric)
 			}
 		}

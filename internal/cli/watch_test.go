@@ -167,3 +167,22 @@ func TestRunWatchRejectsBadOptionsBeforeConnecting(t *testing.T) {
 		t.Fatalf("expected an error that hides the webhook value, got %v", err)
 	}
 }
+
+func TestWatchRSIUnmovedPriceIsNeutral(t *testing.T) {
+	bars := make([]dukascopy.Bar, 120)
+	for i := range bars {
+		bars[i].Close = 1.0845
+	}
+	for _, condition := range []string{"rsi > 70", "rsi < 30"} {
+		evaluator, err := parseWatchCondition(condition)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if triggered, value, _ := evalBars(evaluator, bars); triggered || value != 50 {
+			t.Errorf("%s on an unmoved price: triggered=%t value=%v, want no alert and 50", condition, triggered, value)
+		}
+	}
+	if _, err := parseWatchCondition("rsi:100001 > 70"); err == nil {
+		t.Error("expected an error for an RSI period above the limit")
+	}
+}
