@@ -16,6 +16,7 @@ require (
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/ulikunitz/xz v0.5.18
 	gopkg.in/yaml.v3 v3.0.1
+	ta-lib.github.io/go v0.8.4
 )
 
 require (

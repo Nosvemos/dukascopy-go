@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -165,5 +166,82 @@ func TestRunWatchRejectsBadOptionsBeforeConnecting(t *testing.T) {
 	err := runWatch([]string{"--base-url", fake.URL(), "--symbol", "eurusd", "--condition", "price > 1", "--webhook", "hooks.example.com/T0K3N-SECRET"}, io.Discard, io.Discard)
 	if err == nil || strings.Contains(err.Error(), "T0K3N-SECRET") {
 		t.Fatalf("expected an error that hides the webhook value, got %v", err)
+	}
+}
+
+func TestWatchRSIUnmovedPriceIsNeutral(t *testing.T) {
+	bars := make([]dukascopy.Bar, 120)
+	for i := range bars {
+		bars[i].Close = 1.0845
+	}
+	for _, condition := range []string{"rsi > 70", "rsi < 30"} {
+		evaluator, err := parseWatchCondition(condition)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if triggered, value, _ := evalBars(evaluator, bars); triggered || value != 50 {
+			t.Errorf("%s on an unmoved price: triggered=%t value=%v, want no alert and 50", condition, triggered, value)
+		}
+	}
+	if _, err := parseWatchCondition("rsi:100001 > 70"); err == nil {
+		t.Error("expected an error for an RSI period above the limit")
+	}
+}
+
+func TestWatchRSIOnTheThreshold(t *testing.T) {
+	// The gains add up to 27 and the losses to 63: RSI(14) is exactly 30.
+	on := make([]dukascopy.Bar, 15)
+	for i := range on {
+		on[i].Close = 100000
+	}
+	on[13].Close, on[14].Close = 100027, 99964
+	below := append([]dukascopy.Bar(nil), on...)
+	below[14].Close = 99963.99
+	above := append([]dukascopy.Bar(nil), on...)
+	above[14].Close = 99964.01
+
+	for _, tc := range []struct {
+		operator         string
+		on, below, above bool
+	}{
+		{"<", false, true, false},
+		{"<=", true, true, false},
+		{"==", true, false, false},
+		{">=", true, false, true},
+		{">", false, false, true},
+	} {
+		evaluator, err := parseWatchCondition("rsi " + tc.operator + " 30")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, side := range []struct {
+			name string
+			bars []dukascopy.Bar
+			want bool
+		}{{"on", on, tc.on}, {"below", below, tc.below}, {"above", above, tc.above}} {
+			if got, value, _ := evalBars(evaluator, side.bars); got != side.want {
+				t.Errorf("rsi %s 30, %s the threshold: triggered=%t (value %v), want %t", tc.operator, side.name, got, value, side.want)
+			}
+		}
+	}
+
+	// Prices are compared as they are.
+	evaluator, err := parseWatchCondition("price < 30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := evalBars(evaluator, []dukascopy.Bar{{Close: math.Nextafter(30, 0)}}); !got {
+		t.Error("price < 30 must hold just below 30")
+	}
+}
+
+func TestWatchRSIMissingCloseIsNotReady(t *testing.T) {
+	bars := []dukascopy.Bar{{Close: 1}, {Close: 2}, {Close: 3}, {Close: math.NaN()}, {Close: 4}, {Close: 5}, {Close: 6}}
+	evaluator, err := parseWatchCondition("rsi:2 == 50")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := evaluator.Evaluate(samplesFromBars(bars)); result.ready || result.triggered {
+		t.Errorf("ready=%t triggered=%t value=%v, want no value", result.ready, result.triggered, result.value)
 	}
 }

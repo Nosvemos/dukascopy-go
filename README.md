@@ -251,6 +251,10 @@ dukascopy-go download --symbol xauusd --timeframe m1 --last 30d --output ./gold_
 
 **Warm-up rows are NaN, never back-filled.** Until an indicator has enough history its value is NaN: SMA and Bollinger for the first `period-1` bars, EMA (seeded with the SMA of the first `period` closes) for the first `period-1`, RSI (Wilder) for the first `period`, ATR (Wilder) for the first `period-1`, and the MACD signal/histogram for the first `max(fast,slow)+signal-2` bars. No value is ever computed from later bars, so the columns are free of look-ahead bias. Bollinger bands use the population standard deviation. Requesting two features that produce the same column name (e.g. `macd:12:26:9` and `macd:5:35:9`, which both yield `macd_signal_9`) is rejected.
 
+**Period limits.** The longest period is 10,000 for Bollinger Bands and 100,000 for SMA, EMA, RSI, ATR and each of the three MACD periods. The `rsi:N` condition of `watch` has the same limit. A longer period is rejected.
+
+**RSI is 50, the neutral value, as long as no close has changed since the first bar.** In a `watch` condition, an RSI within 0.000001 of the target counts as equal to it.
+
 ---
 
 ## 🤖 Production Streaming & Trade Bot Integrations

@@ -3,11 +3,28 @@ package features
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
+	talib "ta-lib.github.io/go"
+
 	"github.com/Nosvemos/dukascopy-go/pkg/dukascopy"
 )
+
+// MaxPeriod is the longest period of SMA, EMA, RSI, ATR and MACD, and
+// MaxBollingerPeriod that of Bollinger Bands. The Compute functions return only
+// NaN above it.
+const (
+	MaxPeriod          = 100_000
+	MaxBollingerPeriod = 10_000
+)
+
+// maxStdDev only keeps out values TA-Lib refuses, infinity among them.
+const maxStdDev = 1e37
+
+// core is shared by all calls: nothing changes its settings after this.
+var core = talib.NewCore()
 
 // FeatureType defines the category/algorithm of technical feature or indicator.
 type FeatureType string
@@ -84,7 +101,7 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			period := 14
 			if len(parts) > 1 {
 				p, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || p <= 0 {
+				if err != nil || p <= 0 || p > MaxPeriod {
 					return nil, fmt.Errorf("invalid SMA period in %q", token)
 				}
 				period = p
@@ -95,7 +112,7 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			period := 14
 			if len(parts) > 1 {
 				p, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || p <= 0 {
+				if err != nil || p <= 0 || p > MaxPeriod {
 					return nil, fmt.Errorf("invalid EMA period in %q", token)
 				}
 				period = p
@@ -106,7 +123,7 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			period := 14
 			if len(parts) > 1 {
 				p, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || p <= 0 {
+				if err != nil || p <= 0 || p > MaxPeriod {
 					return nil, fmt.Errorf("invalid RSI period in %q", token)
 				}
 				period = p
@@ -117,7 +134,7 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			period := 14
 			if len(parts) > 1 {
 				p, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || p <= 0 {
+				if err != nil || p <= 0 || p > MaxPeriod {
 					return nil, fmt.Errorf("invalid ATR period in %q", token)
 				}
 				period = p
@@ -159,21 +176,21 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			signal := 9
 			if len(parts) > 1 {
 				f, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || f <= 0 {
+				if err != nil || f <= 0 || f > MaxPeriod {
 					return nil, fmt.Errorf("invalid macd fast period %q in %q", parts[1], token)
 				}
 				fast = f
 			}
 			if len(parts) > 2 {
 				s, err := strconv.Atoi(strings.TrimSpace(parts[2]))
-				if err != nil || s <= 0 {
+				if err != nil || s <= 0 || s > MaxPeriod {
 					return nil, fmt.Errorf("invalid macd slow period %q in %q", parts[2], token)
 				}
 				slow = s
 			}
 			if len(parts) > 3 {
 				sig, err := strconv.Atoi(strings.TrimSpace(parts[3]))
-				if err != nil || sig <= 0 {
+				if err != nil || sig <= 0 || sig > MaxPeriod {
 					return nil, fmt.Errorf("invalid macd signal period %q in %q", parts[3], token)
 				}
 				signal = sig
@@ -189,14 +206,14 @@ func ParseFeatureSpecs(raw string) ([]FeatureSpec, error) {
 			stdDev := 2.0
 			if len(parts) > 1 {
 				p, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-				if err != nil || p <= 0 {
+				if err != nil || p <= 0 || p > MaxBollingerPeriod {
 					return nil, fmt.Errorf("invalid bollinger period %q in %q", parts[1], token)
 				}
 				period = p
 			}
 			if len(parts) > 2 {
 				s, err := strconv.ParseFloat(strings.TrimSpace(parts[2]), 64)
-				if err != nil || s <= 0 {
+				if err != nil || !(s > 0 && s <= maxStdDev) {
 					return nil, fmt.Errorf("invalid bollinger std_dev %q in %q", parts[2], token)
 				}
 				stdDev = s
@@ -420,28 +437,48 @@ func nanSlice(n int) []float64 {
 	return out
 }
 
+// align moves the values TA-Lib wrote from out[0] on to the bars they belong
+// to, and sets the warm-up rows before them to NaN. All rows are NaN when the
+// call failed or had too few bars.
+func align(out []float64, r talib.OutRange, err error) {
+	begin := r.BegIdx
+	if err != nil || r.NBElement == 0 {
+		begin = len(out)
+	}
+	copy(out[begin:], out)
+	for i := 0; i < begin; i++ {
+		out[i] = math.NaN()
+	}
+}
+
+// blankFromMissing sets out to NaN from the first missing (NaN or infinite)
+// input on. TA-Lib does not define its results after one, and some look valid.
+func blankFromMissing(out, in []float64) {
+	for i, v := range in {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			for ; i < len(out); i++ {
+				out[i] = math.NaN()
+			}
+			return
+		}
+	}
+}
+
 // ComputeSMA calculates the Simple Moving Average over period:
 // out[i] = mean(values[i-period+1 .. i]).
 //
 // Rows before a full window exists (i < period-1) are NaN, as is every row
-// when period <= 0. Values are never back-filled from later bars.
+// when period <= 0. Values are never back-filled from later bars. Every row
+// from a missing value on is NaN.
 func ComputeSMA(values []float64, period int) []float64 {
 	n := len(values)
-	out := nanSlice(n)
 	if n == 0 || period <= 0 {
-		return out
+		return nanSlice(n)
 	}
-
-	var sum float64
-	for i := 0; i < n; i++ {
-		sum += values[i]
-		if i >= period {
-			sum -= values[i-period]
-		}
-		if i >= period-1 {
-			out[i] = sum / float64(period)
-		}
-	}
+	out := make([]float64, n)
+	r, err := core.SMA(0, n-1, values, period, out)
+	align(out, r, err)
+	blankFromMissing(out, values)
 	return out
 }
 
@@ -453,33 +490,20 @@ func ComputeSMA(values []float64, period int) []float64 {
 // s = f + period - 1; afterwards out[i] = alpha*values[i] + (1-alpha)*out[i-1].
 // Rows before the seed are NaN, as is every row when period <= 0. Skipping a
 // leading NaN run lets the EMA be applied to another warm-up-padded series
-// (MACD signal line).
+// (MACD signal line). Every row from a later missing value on is NaN.
 func ComputeEMA(values []float64, period int) []float64 {
 	n := len(values)
-	out := nanSlice(n)
-	if n == 0 || period <= 0 {
-		return out
-	}
-
 	first := 0
 	for first < n && math.IsNaN(values[first]) {
 		first++
 	}
-	seed := first + period - 1
-	if seed >= n {
+	out := nanSlice(n)
+	if first == n || period <= 0 {
 		return out
 	}
-
-	var sum float64
-	for i := first; i <= seed; i++ {
-		sum += values[i]
-	}
-	out[seed] = sum / float64(period)
-
-	multiplier := 2.0 / float64(period+1)
-	for i := seed + 1; i < n; i++ {
-		out[i] = (values[i]-out[i-1])*multiplier + out[i-1]
-	}
+	r, err := core.EMA(0, n-first-1, values[first:], period, out[first:])
+	align(out[first:], r, err)
+	blankFromMissing(out[first:], values[first:])
 	return out
 }
 
@@ -488,49 +512,34 @@ func ComputeEMA(values []float64, period int) []float64 {
 // The first value is at index period: average gain and loss are the simple
 // means of the first period close-to-close changes. Later averages use
 // Wilder smoothing: avg = (prev*(period-1) + current) / period.
-// RSI = 100 - 100/(1 + avgGain/avgLoss), and 100 when avgLoss is 0.
+// RSI = 100 * avgGain / (avgGain + avgLoss), and the neutral 50 while no close
+// has changed.
 // Rows before index period are NaN (all rows when len(closes) <= period or
-// period <= 0); they are never back-filled from later bars.
+// period <= 0); they are never back-filled from later bars. Every row from a
+// missing close on is NaN.
 func ComputeRSI(closes []float64, period int) []float64 {
 	n := len(closes)
-	out := nanSlice(n)
-	if period <= 0 || n <= period {
-		return out
+	if n == 0 || period <= 0 {
+		return nanSlice(n)
 	}
-
-	rsi := func(avgGain, avgLoss float64) float64 {
-		if avgLoss == 0 {
-			return 100
+	out := make([]float64, n)
+	if period == 1 { // TA-Lib starts at 2; with one change RSI is all or nothing.
+		out[0] = math.NaN()
+		for i := 1; i < n; i++ {
+			switch {
+			case closes[i] > closes[i-1]:
+				out[i] = 100
+			case closes[i] < closes[i-1]:
+				out[i] = 0
+			default:
+				out[i] = 50
+			}
 		}
-		return 100 - (100 / (1 + avgGain/avgLoss))
+	} else {
+		r, err := core.RSI(0, n-1, closes, period, out)
+		align(out, r, err)
 	}
-
-	var avgGain, avgLoss float64
-	for i := 1; i <= period; i++ {
-		diff := closes[i] - closes[i-1]
-		if diff > 0 {
-			avgGain += diff
-		} else {
-			avgLoss -= diff
-		}
-	}
-	avgGain /= float64(period)
-	avgLoss /= float64(period)
-	out[period] = rsi(avgGain, avgLoss)
-
-	for i := period + 1; i < n; i++ {
-		diff := closes[i] - closes[i-1]
-		var gain, loss float64
-		if diff > 0 {
-			gain = diff
-		} else {
-			loss = -diff
-		}
-		avgGain = (avgGain*float64(period-1) + gain) / float64(period)
-		avgLoss = (avgLoss*float64(period-1) + loss) / float64(period)
-		out[i] = rsi(avgGain, avgLoss)
-	}
-
+	blankFromMissing(out, closes)
 	return out
 }
 
@@ -541,35 +550,31 @@ func ComputeRSI(closes []float64, period int) []float64 {
 // at index period-1 and equals mean(TR[0 .. period-1]); afterwards
 // ATR[i] = (ATR[i-1]*(period-1) + TR[i]) / period. Rows before index
 // period-1 are NaN (all rows when len < period or period <= 0); they are
-// never back-filled from later bars.
+// never back-filled from later bars. Every row from a missing true range on is
+// NaN.
 func ComputeATR(highs, lows, closes []float64, period int) []float64 {
 	n := len(closes)
-	out := nanSlice(n)
-	if period <= 0 || n < period {
-		return out
+	if n == 0 || period <= 0 {
+		return nanSlice(n)
 	}
 
+	// TA-Lib's own ATR leaves out bar 0, which has no previous close.
 	tr := make([]float64, n)
 	tr[0] = highs[0] - lows[0]
+	if n > 1 {
+		if _, err := core.TRANGE(1, n-1, highs, lows, closes, tr[1:]); err != nil {
+			return nanSlice(n)
+		}
+	}
 	for i := 1; i < n; i++ {
-		hl := highs[i] - lows[i]
-		hc := math.Abs(highs[i] - closes[i-1])
-		lc := math.Abs(lows[i] - closes[i-1])
-		tr[i] = math.Max(hl, math.Max(hc, lc))
+		if math.IsNaN(highs[i]) || math.IsNaN(lows[i]) || math.IsNaN(closes[i-1]) {
+			tr[i] = math.NaN() // TRANGE can still give a range without it.
+		}
 	}
-
-	var sum float64
-	for i := 0; i < period; i++ {
-		sum += tr[i]
-	}
-	atr := sum / float64(period)
-	out[period-1] = atr
-
-	for i := period; i < n; i++ {
-		atr = (atr*float64(period-1) + tr[i]) / float64(period)
-		out[i] = atr
-	}
-
+	out := make([]float64, n)
+	r, err := core.RMA(0, n-1, tr, period, out)
+	align(out, r, err)
+	blankFromMissing(out, tr)
 	return out
 }
 
@@ -602,97 +607,66 @@ func ComputeMACD(closes []float64, fast, slow, signal int) ([]float64, []float64
 //
 // mid = SMA(closes, period); upper/lower = mid ± numStd * sigma, where sigma is
 // the POPULATION standard deviation (divide by period, not period-1) of the
-// same window. Rows before a full window are NaN. The computation is rolling
-// (O(n)): the window variance is updated incrementally with a Welford-style
-// add/remove step and re-anchored exactly once per period rows, so results
-// match a per-row two-pass computation to floating-point rounding.
+// same window. Rows before a full window are NaN, and so is every row from a
+// missing close on.
 func ComputeBollingerBands(closes []float64, period int, numStd float64) ([]float64, []float64, []float64) {
 	n := len(closes)
-	upper := nanSlice(n)
-	mid := ComputeSMA(closes, period)
-	lower := nanSlice(n)
-	if n == 0 || period <= 0 || n < period {
-		return upper, mid, lower
+	if n == 0 || period <= 0 {
+		return nanSlice(n), nanSlice(n), nanSlice(n)
 	}
-
-	// Running mean and sum of squared deviations (M2) of the window ending at
-	// index end. It is recomputed exactly (two-pass-equivalent Welford over
-	// the window) once every period steps so rounding error cannot build up;
-	// each recompute costs period operations, so the total stays O(n).
-	var mean, m2 float64
-	exact := func(end int) {
-		mean, m2 = 0, 0
-		for k, j := 0, end-period+1; j <= end; k, j = k+1, j+1 {
-			delta := closes[j] - mean
-			mean += delta / float64(k+1)
-			m2 += delta * (closes[j] - mean)
-		}
+	// TA-Lib starts at period 2; one close has no deviation.
+	upper, mid, lower := slices.Clone(closes), slices.Clone(closes), slices.Clone(closes)
+	if period > 1 {
+		r, err := core.BBANDS(0, n-1, closes, period, numStd, numStd, talib.MATypeSMA, upper, mid, lower)
+		align(upper, r, err)
+		align(mid, r, err)
+		align(lower, r, err)
 	}
-	exact(period - 1)
-
-	setBands := func(i int) {
-		variance := m2 / float64(period)
-		if variance < 0 {
-			variance = 0 // guard against tiny negative rounding residue
-		}
-		stdDev := math.Sqrt(variance)
-		upper[i] = mid[i] + numStd*stdDev
-		lower[i] = mid[i] - numStd*stdDev
-	}
-	setBands(period - 1)
-
-	for i := period; i < n; i++ {
-		if (i-period+1)%period == 0 {
-			exact(i)
-		} else {
-			xOut := closes[i-period]
-			xIn := closes[i]
-			oldMean := mean
-			mean += (xIn - xOut) / float64(period)
-			m2 += (xIn - xOut) * (xIn - mean + xOut - oldMean)
-		}
-		setBands(i)
-	}
-
+	blankFromMissing(upper, closes)
+	blankFromMissing(mid, closes)
+	blankFromMissing(lower, closes)
 	return upper, mid, lower
 }
 
 // ComputeVWAP calculates Volume Weighted Average Price: sum(typical_price * volume) / sum(volume).
+// Rows before the first volume hold the bar's typical price. Once there is
+// volume, every row from a missing price on is NaN.
 func ComputeVWAP(highs, lows, closes, volumes []float64) []float64 {
 	n := len(closes)
 	out := make([]float64, n)
-	var cumVol, cumPV float64
-
+	if n == 0 {
+		return out
+	}
+	r, err := core.VWAP(0, n-1, highs, lows, closes, volumes, out)
+	align(out, r, err)
+	var cumVol float64
+	missing := false
 	for i := 0; i < n; i++ {
 		typical := (highs[i] + lows[i] + closes[i]) / 3.0
-		cumPV += typical * volumes[i]
 		cumVol += volumes[i]
-		if cumVol > 0 {
-			out[i] = cumPV / cumVol
-		} else {
+		traded := typical * volumes[i]
+		missing = missing || math.IsNaN(traded) || math.IsInf(traded, 0)
+		switch {
+		case !(cumVol > 0):
 			out[i] = typical
+		case missing:
+			out[i] = math.NaN()
 		}
 	}
 	return out
 }
 
-// ComputeOBV calculates On-Balance Volume.
+// ComputeOBV calculates On-Balance Volume, starting from 0 on the first bar.
 func ComputeOBV(closes, volumes []float64) []float64 {
 	n := len(closes)
 	out := make([]float64, n)
 	if n == 0 {
 		return out
 	}
-
-	var obv float64
-	for i := 1; i < n; i++ {
-		if closes[i] > closes[i-1] {
-			obv += volumes[i]
-		} else if closes[i] < closes[i-1] {
-			obv -= volumes[i]
-		}
-		out[i] = obv
-	}
+	fromZero := slices.Clone(volumes) // TA-Lib starts from the first bar's volume.
+	fromZero[0] = 0
+	r, err := core.OBV(0, n-1, closes, fromZero, out)
+	align(out, r, err)
 	return out
 }
 
