@@ -4,7 +4,7 @@
 # Run:    docker run --rm -v "$PWD:/data" --user "$(id -u):$(id -g)" dukascopy-go \
 #           download --symbol eurusd --timeframe m1 --last 7d --output /data/eurusd.csv
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 WORKDIR /src
 
 COPY go.mod go.sum ./
