@@ -9,6 +9,18 @@ Release notes for v0.3.0 and earlier are on the
 
 ## [Unreleased]
 
+### Changed
+
+- SMA, EMA, RSI, ATR, MACD, Bollinger Bands, VWAP and OBV are computed with
+  TA-Lib (`ta-lib.github.io/go`).
+- RSI is 50 as long as no close has changed since the first bar; it was 100,
+  which could trigger an overbought alert in `watch`.
+- `watch` treats an RSI within 0.000001 of the target as equal to it, so
+  rounding no longer decides an exact threshold.
+- Periods are limited to 10,000 for Bollinger Bands and to 100,000 for SMA,
+  EMA, RSI, ATR and each MACD period, in `--features` and in the `rsi:N`
+  condition of `watch`.
+
 ### Fixed
 
 - The progress screen showed the total size written as the download speed

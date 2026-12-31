@@ -451,11 +451,25 @@ func align(out []float64, r talib.OutRange, err error) {
 	}
 }
 
+// blankFromMissing sets out to NaN from the first missing (NaN or infinite)
+// input on. TA-Lib does not define its results after one, and some look valid.
+func blankFromMissing(out, in []float64) {
+	for i, v := range in {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			for ; i < len(out); i++ {
+				out[i] = math.NaN()
+			}
+			return
+		}
+	}
+}
+
 // ComputeSMA calculates the Simple Moving Average over period:
 // out[i] = mean(values[i-period+1 .. i]).
 //
 // Rows before a full window exists (i < period-1) are NaN, as is every row
-// when period <= 0. Values are never back-filled from later bars.
+// when period <= 0. Values are never back-filled from later bars. Every row
+// from a missing value on is NaN.
 func ComputeSMA(values []float64, period int) []float64 {
 	n := len(values)
 	if n == 0 || period <= 0 {
@@ -464,6 +478,7 @@ func ComputeSMA(values []float64, period int) []float64 {
 	out := make([]float64, n)
 	r, err := core.SMA(0, n-1, values, period, out)
 	align(out, r, err)
+	blankFromMissing(out, values)
 	return out
 }
 
@@ -475,7 +490,7 @@ func ComputeSMA(values []float64, period int) []float64 {
 // s = f + period - 1; afterwards out[i] = alpha*values[i] + (1-alpha)*out[i-1].
 // Rows before the seed are NaN, as is every row when period <= 0. Skipping a
 // leading NaN run lets the EMA be applied to another warm-up-padded series
-// (MACD signal line).
+// (MACD signal line). Every row from a later missing value on is NaN.
 func ComputeEMA(values []float64, period int) []float64 {
 	n := len(values)
 	first := 0
@@ -488,6 +503,7 @@ func ComputeEMA(values []float64, period int) []float64 {
 	}
 	r, err := core.EMA(0, n-first-1, values[first:], period, out[first:])
 	align(out[first:], r, err)
+	blankFromMissing(out[first:], values[first:])
 	return out
 }
 
@@ -499,7 +515,8 @@ func ComputeEMA(values []float64, period int) []float64 {
 // RSI = 100 * avgGain / (avgGain + avgLoss), and the neutral 50 while no close
 // has changed.
 // Rows before index period are NaN (all rows when len(closes) <= period or
-// period <= 0); they are never back-filled from later bars.
+// period <= 0); they are never back-filled from later bars. Every row from a
+// missing close on is NaN.
 func ComputeRSI(closes []float64, period int) []float64 {
 	n := len(closes)
 	if n == 0 || period <= 0 {
@@ -514,16 +531,15 @@ func ComputeRSI(closes []float64, period int) []float64 {
 				out[i] = 100
 			case closes[i] < closes[i-1]:
 				out[i] = 0
-			case closes[i] == closes[i-1]:
-				out[i] = 50
 			default:
-				out[i] = math.NaN()
+				out[i] = 50
 			}
 		}
-		return out
+	} else {
+		r, err := core.RSI(0, n-1, closes, period, out)
+		align(out, r, err)
 	}
-	r, err := core.RSI(0, n-1, closes, period, out)
-	align(out, r, err)
+	blankFromMissing(out, closes)
 	return out
 }
 
@@ -534,7 +550,8 @@ func ComputeRSI(closes []float64, period int) []float64 {
 // at index period-1 and equals mean(TR[0 .. period-1]); afterwards
 // ATR[i] = (ATR[i-1]*(period-1) + TR[i]) / period. Rows before index
 // period-1 are NaN (all rows when len < period or period <= 0); they are
-// never back-filled from later bars.
+// never back-filled from later bars. Every row from a missing true range on is
+// NaN.
 func ComputeATR(highs, lows, closes []float64, period int) []float64 {
 	n := len(closes)
 	if n == 0 || period <= 0 {
@@ -549,9 +566,15 @@ func ComputeATR(highs, lows, closes []float64, period int) []float64 {
 			return nanSlice(n)
 		}
 	}
+	for i := 1; i < n; i++ {
+		if math.IsNaN(highs[i]) || math.IsNaN(lows[i]) || math.IsNaN(closes[i-1]) {
+			tr[i] = math.NaN() // TRANGE can still give a range without it.
+		}
+	}
 	out := make([]float64, n)
 	r, err := core.RMA(0, n-1, tr, period, out)
 	align(out, r, err)
+	blankFromMissing(out, tr)
 	return out
 }
 
@@ -584,27 +607,30 @@ func ComputeMACD(closes []float64, fast, slow, signal int) ([]float64, []float64
 //
 // mid = SMA(closes, period); upper/lower = mid ± numStd * sigma, where sigma is
 // the POPULATION standard deviation (divide by period, not period-1) of the
-// same window. Rows before a full window are NaN.
+// same window. Rows before a full window are NaN, and so is every row from a
+// missing close on.
 func ComputeBollingerBands(closes []float64, period int, numStd float64) ([]float64, []float64, []float64) {
 	n := len(closes)
 	if n == 0 || period <= 0 {
 		return nanSlice(n), nanSlice(n), nanSlice(n)
 	}
-	if period == 1 { // TA-Lib starts at 2; one close has no deviation.
-		return slices.Clone(closes), slices.Clone(closes), slices.Clone(closes)
+	// TA-Lib starts at period 2; one close has no deviation.
+	upper, mid, lower := slices.Clone(closes), slices.Clone(closes), slices.Clone(closes)
+	if period > 1 {
+		r, err := core.BBANDS(0, n-1, closes, period, numStd, numStd, talib.MATypeSMA, upper, mid, lower)
+		align(upper, r, err)
+		align(mid, r, err)
+		align(lower, r, err)
 	}
-	upper := make([]float64, n)
-	mid := make([]float64, n)
-	lower := make([]float64, n)
-	r, err := core.BBANDS(0, n-1, closes, period, numStd, numStd, talib.MATypeSMA, upper, mid, lower)
-	align(upper, r, err)
-	align(mid, r, err)
-	align(lower, r, err)
+	blankFromMissing(upper, closes)
+	blankFromMissing(mid, closes)
+	blankFromMissing(lower, closes)
 	return upper, mid, lower
 }
 
 // ComputeVWAP calculates Volume Weighted Average Price: sum(typical_price * volume) / sum(volume).
-// Rows before the first volume hold the bar's typical price.
+// Rows before the first volume hold the bar's typical price. Once there is
+// volume, every row from a missing price on is NaN.
 func ComputeVWAP(highs, lows, closes, volumes []float64) []float64 {
 	n := len(closes)
 	out := make([]float64, n)
@@ -614,12 +640,18 @@ func ComputeVWAP(highs, lows, closes, volumes []float64) []float64 {
 	r, err := core.VWAP(0, n-1, highs, lows, closes, volumes, out)
 	align(out, r, err)
 	var cumVol float64
+	missing := false
 	for i := 0; i < n; i++ {
+		typical := (highs[i] + lows[i] + closes[i]) / 3.0
 		cumVol += volumes[i]
-		if cumVol > 0 {
-			break
+		traded := typical * volumes[i]
+		missing = missing || math.IsNaN(traded) || math.IsInf(traded, 0)
+		switch {
+		case !(cumVol > 0):
+			out[i] = typical
+		case missing:
+			out[i] = math.NaN()
 		}
-		out[i] = (highs[i] + lows[i] + closes[i]) / 3.0
 	}
 	return out
 }

@@ -47,3 +47,37 @@ func TestPeriodLimits(t *testing.T) {
 		t.Errorf("longest periods rejected: %v", err)
 	}
 }
+
+func TestMissingInputGivesNoValue(t *testing.T) {
+	const missing = 6
+	for _, period := range []int{1, 2, 5} {
+		for _, bad := range []float64{math.NaN(), math.Inf(1)} {
+			prices := []float64{1, 3, 2, 5, 4, 6, bad, 7, 9, 8, 11, 10}
+			volumes := make([]float64, len(prices))
+			for i := range volumes {
+				volumes[i] = 1
+			}
+			whole := []float64{1, 3, 2, 5, 4, 6, 7, 7, 9, 8, 11, 10}
+			macd, signal, hist := ComputeMACD(prices, period, period+1, 1)
+			upper, mid, lower := ComputeBollingerBands(prices, period, 2)
+			for name, series := range map[string][]float64{
+				"sma": ComputeSMA(prices, period), "ema": ComputeEMA(prices, period), "rsi": ComputeRSI(prices, period),
+				"macd": macd, "macd signal": signal, "macd hist": hist,
+				"bollinger upper": upper, "bollinger mid": mid, "bollinger lower": lower,
+				"atr high": ComputeATR(prices, whole, whole, period), "atr low": ComputeATR(whole, prices, whole, period),
+				"vwap high": ComputeVWAP(prices, whole, whole, volumes), "vwap low": ComputeVWAP(whole, prices, whole, volumes),
+				"vwap close": ComputeVWAP(whole, whole, prices, volumes),
+				// The true range uses the close of the previous bar.
+				"atr close": ComputeATR(whole, whole, prices, period)[1:],
+			} {
+				for i := missing; i < len(series); i++ {
+					if !math.IsNaN(series[i]) {
+						t.Errorf("%s, period %d, input %v: row %d is %v, want NaN", name, period, bad, i, series[i])
+					}
+				}
+			}
+		}
+	}
+	assertSeries(t, "rsi2", ComputeRSI([]float64{1, 2, 3, nan(), 4, 5, 6}, 2), []float64{nan(), nan(), 100, nan(), nan(), nan(), nan()})
+	assertSeries(t, "atr2", ComputeATR([]float64{2, 4, 5, 9}, []float64{1, 2, 4, 7}, []float64{2, 3, nan(), 8}, 2), []float64{nan(), 1.5, 1.75, nan()})
+}

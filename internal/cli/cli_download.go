@@ -716,7 +716,7 @@ func newDownloadFlagSet(stdout io.Writer) (*flag.FlagSet, *downloadFlags) {
 	f.cacheDir = fs.String("cache-dir", "./.dukascopy_cache", "temporary cache directory path")
 	f.keepCache = fs.Bool("keep-cache", false, "keep temporary cache files after successful download")
 	f.hive = fs.Bool("hive", false, "enable Hive-style partitioning directory output (e.g. year=YYYY/month=MM/...)")
-	f.featuresFlag = fs.String("features", "", "comma-separated ML features / indicators (e.g. returns:log,rsi:14,ema:20,ema:50,atr:14,vwap,volatility:garman-klass)")
+	f.featuresFlag = fs.String("features", "", "comma-separated ML features / indicators (e.g. returns:log,rsi:14,ema:20,ema:50,atr:14,vwap,volatility:garman-klass); longest period: 10000 for bollinger, 100000 for sma, ema, rsi, atr and each macd period")
 	f.indicatorsFlag = fs.String("indicators", "", "alias for --features")
 	f.barType = fs.String("bar-type", "time", "sampling bar type: time, tick, volume, dollar")
 	f.barSize = fs.Float64("bar-size", 0, "size for alternative bar sampling (e.g. 500 for tick bars, 1000 for volume bars)")

@@ -83,7 +83,7 @@ func runWatch(args []string, stdout io.Writer, stderr io.Writer) error {
 		fmt.Fprintf(stdout, "%swatch:%s Monitor real-time prices & indicators and trigger webhooks/alerts\n\n", colorize(colorCyan), colorize(colorReset))
 		fmt.Fprint(stdout, "Usage:\n  dukascopy-go watch [options]\n\nOptions:\n")
 		fs.PrintDefaults()
-		fmt.Fprint(stdout, "\nMetrics: price/close, open, high, low, volume, bid, ask, spread (ask - bid), rsi (period 14) or rsi:N.\nWith --timeframe tick only price/close, bid, ask, spread and rsi are available (computed from tick bids).\n")
+		fmt.Fprint(stdout, "\nMetrics: price/close, open, high, low, volume, bid, ask, spread (ask - bid), rsi (period 14) or rsi:N (N from 1 to 100000).\nThe rsi is 50 as long as no close has changed since the first bar loaded.\nWith --timeframe tick only price/close, bid, ask, spread and rsi are available (computed from tick bids).\n")
 		fmt.Fprint(stdout, "\nExamples:\n  dukascopy-go watch --symbol xauusd --condition \"price > 2500\" --webhook http://localhost:8080/alert\n  dukascopy-go watch --symbol eurusd --condition \"rsi < 30\" --timeframe m1 --webhook http://bot/signal --cooldown 5m\n  dukascopy-go watch --symbol eurusd --condition \"spread > 0.0002\" --timeframe tick\n")
 	}
 
@@ -328,6 +328,10 @@ type conditionEvaluator struct {
 	rsiPeriod int
 }
 
+// rsiRounding is far above the rounding error of an RSI, and below the five
+// decimals an alert shows.
+const rsiRounding = 1e-6
+
 // watchMetrics are the supported condition metrics (rsi also accepts
 // rsi_N / rsi:N).
 var watchMetrics = map[string]bool{
@@ -476,6 +480,11 @@ func (e *conditionEvaluator) Evaluate(samples []watchSample) watchEvaluation {
 			return watchEvaluation{}
 		}
 		currentVal = rsiValues[len(rsiValues)-1]
+		// An RSI that is exactly on the target can come out a rounding error
+		// above or below it.
+		if math.Abs(currentVal-e.target) <= rsiRounding {
+			currentVal = e.target
+		}
 	default:
 		return watchEvaluation{}
 	}
